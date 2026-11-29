@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Users.Api.Configurations.Authorization;
 using Users.Application.Commands;
 using Users.Application.Commands.Create;
+using Users.Application.Commands.CreateFetchPresignedUrl;
+using Users.Application.Commands.CreateUploadPresignedUrl;
 using Users.Application.Commands.Delete.ById;
 using Users.Application.Commands.Delete.Current;
 using Users.Application.Commands.Update;
@@ -39,6 +41,9 @@ public static class UserEndpoints
 
         group.MapDelete(idSpecifier, Delete)
             .RequireAuthorization(KeycloakConstants.Policies.AdminOnly);
+        
+        group.MapGet("fetch-picture-url/{key}", GetFetchPresignedUrl).RequireAuthorization();
+        group.MapGet("upload-picture-url/{type}", GetUploadPresignedUrl).RequireAuthorization();
 
         var meGroup = group
             .MapGroup("me")
@@ -98,6 +103,28 @@ public static class UserEndpoints
         await sender.Send(identifiedCommand, cancellationToken);
 
         return TypedResults.NoContent();
+    }
+
+    public static async Task<Ok<CreateFetchPresignedUrlResponse>> GetFetchPresignedUrl(
+        [FromServices] ISender sender,
+        [FromRoute] string key,
+        CancellationToken cancellationToken)
+    {
+        CreateFetchPresignedUrlCommand command = new(key);
+        var response = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(response);
+    }
+
+    public static async Task<Ok<CreateUploadPresignedUrlResponse>> GetUploadPresignedUrl(
+        [FromServices] ISender sender,
+        [FromRoute] string type,
+        CancellationToken cancellationToken)
+    {
+        CreateUploadPresignedUrlCommand command = new(type);
+        var response = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(response);
     }
 
     public static async Task<NoContent> Delete(

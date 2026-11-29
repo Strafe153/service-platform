@@ -66,7 +66,7 @@ services:
     environment:
       - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN}
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASS}
-      # - KC_HOSTNAME=keycloak # comment out for local development
+      KC_HOSTNAME=keycloak # comment out for local development
     command: start-dev
     ports:
       - 8080:8080
