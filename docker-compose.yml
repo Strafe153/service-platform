@@ -14,11 +14,28 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=5062
-      - ConnectionStrings__Database=Server=sql_server,1433;Database=users;User Id=sa;Password=pa5sw0rd!;TrustServerCertificate=true;
+      - ConnectionStrings__Database=Server=sql_server,1433;Database=users;User Id=sa;Password=${USERS_PASS};TrustServerCertificate=true;
       - RabbitMq__Host=rabbit_mq
       - Keycloak__auth-server-url=http://keycloak:8080/
       - KeycloakAdmin__auth-server-url=http://keycloak:8080/
+      - Storage__Url=http://floci:5147
       - OpenTelemetry__Endpoint=http://otel-collector:4317
+    
+  storage:
+    build:
+      context: ./storage
+      dockerfile: ./Dockerfile
+    container_name: storage
+    ports:
+      - 5147:5147
+    depends_on:
+      - floci
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=5147
+      - AWS_ACCESS_KEY_ID=${STORAGE_AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${STORAGE_AWS_SECRET_ACCESS_KEY}
+      - Storage__Url=http://floci:4566
 
   sql_server:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -26,7 +43,7 @@ services:
     environment:
       - ACCEPT_EULA=Y
       - MSSQL_PID=Developer
-      - SA_PASSWORD=${USERS_PASS}
+      - MSSQL_SA_PASSWORD=${USERS_PASS}
     ports:
       - 1433:1433
     restart: always
@@ -49,7 +66,7 @@ services:
     environment:
       - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN}
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASS}
-      - KC_HOSTNAME=keycloak # comment out for local development
+      # - KC_HOSTNAME=keycloak # comment out for local development
     command: start-dev
     ports:
       - 8080:8080
@@ -131,6 +148,21 @@ services:
     volumes:
       - mongodb-data:/data/db
 
+  floci:
+    container_name: floci
+    image: docker.io/floci/floci:latest
+    ports:
+      - 4566:4566
+    environment:
+      FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: floci-net
+      FLOCI_HOSTNAME: floci
+    security_opt:
+      - label=disable
+    networks:
+      - floci-net
+    volumes:
+      - ${XDG_RUNTIME_DIR}/podman/podman.sock:/var/run/docker.sock
+      - floci-data:/app/data
 
 volumes:
   sql_server_data:
@@ -139,3 +171,8 @@ volumes:
   tempo_data:
   grafana_data:
   mongodb-data:
+  floci-data:
+
+networks:
+  floci-net:
+    external: true
