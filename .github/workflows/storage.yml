@@ -1,4 +1,4 @@
-name: users
+name: storage
 
 on:
   push:
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 env:
-  PATH: ./Storage.csproj
+  PROJECT_PATH: Storage.csproj
 
 jobs:
   build_storage:
@@ -31,9 +31,9 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore Storage dependencies
-        run: dotnet restore $PATH --locked-mode
+        run: dotnet restore $PROJECT_PATH --locked-mode
       - name: Build Storage
-        run: dotnet build $PATH --no-restore -c Release
+        run: dotnet build $PROJECT_PATH --no-restore -c Release
     
   publish_storage:
     runs-on: ubuntu-latest
