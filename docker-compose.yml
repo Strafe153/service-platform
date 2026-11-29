@@ -156,6 +156,8 @@ services:
     environment:
       FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: floci-net
       FLOCI_HOSTNAME: floci
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
     security_opt:
       - label=disable
     networks:
