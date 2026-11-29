@@ -512,3 +512,9 @@ target
 
 # Mailpit
 data
+
+# Terraform
+.terraform
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup

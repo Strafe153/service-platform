@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.Extensions.Options;
 using Users.Api;
 using Users.Api.Configurations;
 using Users.Api.Configurations.Authorization;
@@ -8,9 +9,9 @@ using Users.Api.Endpoints;
 using Users.Api.Services;
 using Users.Application.Abstractions;
 using Users.Domain.Aggregates.User;
-using Users.Infrastructure.HttpClients;
 using Users.Infrastructure.Messaging;
 using Users.Infrastructure.Repositories;
+using Users.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,9 +34,18 @@ builder.Services
 builder.Services.AddScoped<IUsersRepository, UsersRepository>();
 
 // Potentially move this registration to their respective projects
-builder.Services.AddScoped<ICurrentUser, CurrentUserService>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IMessagePublisher, MessagePublisher>();
+
+builder.Services.AddOptions<StorageConfiguration>().Bind(
+    builder.Configuration.GetSection(ConfigConstants.Storage));
+
+builder.Services.AddHttpClient<IStorageClient, StorageClient>((sp, c) =>
+{
+    var storage = sp.GetRequiredService<IOptions<StorageConfiguration>>();
+    c.BaseAddress = new Uri(storage.Value.Url);
+});
 // end
 
 var app = builder.Build();

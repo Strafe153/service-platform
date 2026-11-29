@@ -12,7 +12,6 @@ builder.Services.Configure<PresignedUrlConfiguration>(builder.Configuration.GetS
 
 builder.Services.AddSingleton<PresignedUrlService>();
 
-// When creating a github job, need to handle AWS_ env variables, which on the local machine are set globally
 builder.Services.AddSingleton<IAmazonS3>(provider =>
 {
     var options = provider.GetRequiredService<IOptions<StorageConfiguration>>().Value;
