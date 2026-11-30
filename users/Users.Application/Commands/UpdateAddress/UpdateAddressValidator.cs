@@ -3,10 +3,10 @@ using MediatR;
 
 namespace Users.Application.Commands.UpdateAddress;
 
-public class UpdateAddressCommandValidator
+public class UpdateAddressValidator
     : AbstractValidator<IdentifiedCommand<Guid, UpdateAddressCommand, Unit>>
 {
-    public UpdateAddressCommandValidator()
+    public UpdateAddressValidator()
     {
         RuleFor(c => c.Command.Country)
             .NotEmpty()

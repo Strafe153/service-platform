@@ -7,9 +7,9 @@ using Users.Domain.Aggregates.User;
 
 namespace Users.Application.Commands.UpdateAddress;
 
-public sealed class UpdateAddressCommandHandler(
+public sealed class UpdateAddressHandler(
     IUsersRepository usersRepository,
-    ILogger<UpdateAddressCommandHandler> logger)
+    ILogger<UpdateAddressHandler> logger)
         : IRequestHandler<IdentifiedCommand<Guid, UpdateAddressCommand, Unit>, Unit>
 {
     public async Task<Unit> Handle(

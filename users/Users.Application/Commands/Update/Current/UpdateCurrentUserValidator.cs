@@ -3,9 +3,9 @@ using Users.Application.Helpers;
 
 namespace Users.Application.Commands.Update.Current;
 
-public class UpdateCurrentUserCommandValidator : AbstractValidator<UpdateUserCommand>
+public class UpdateCurrentUserValidator : AbstractValidator<UpdateUserCommand>
 {
-    public UpdateCurrentUserCommandValidator()
+    public UpdateCurrentUserValidator()
     {
         RuleFor(c => c.FirstName)
             .NotEmpty()

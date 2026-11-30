@@ -8,10 +8,10 @@ using Users.Application.Telemetry;
 
 namespace Users.Application.Commands.Update.Current;
 
-public sealed class UpdateCurrentUserCommandHandler(
+public sealed class UpdateCurrentUserHandler(
     ICurrentUserService currentuserService,
     IUsersRepository usersRepository,
-    ILogger<UpdateCurrentUserCommandHandler> logger) : IRequestHandler<UpdateUserCommand, Unit>
+    ILogger<UpdateCurrentUserHandler> logger) : IRequestHandler<UpdateUserCommand, Unit>
 {
     public async Task<Unit> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
