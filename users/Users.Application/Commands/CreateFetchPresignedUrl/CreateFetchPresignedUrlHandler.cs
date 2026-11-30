@@ -3,7 +3,7 @@ using Users.Application.Abstractions;
 
 namespace Users.Application.Commands.CreateFetchPresignedUrl;
 
-public sealed class CreateFetchPresignedUrlCommandHandler(IStorageClient client)
+public sealed class CreateFetchPresignedUrlHandler(IStorageClient client)
     : IRequestHandler<CreateFetchPresignedUrlCommand, CreateFetchPresignedUrlResponse>
 {
     public async Task<CreateFetchPresignedUrlResponse> Handle(

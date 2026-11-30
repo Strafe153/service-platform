@@ -4,10 +4,10 @@ using Users.Application.Helpers;
 
 namespace Users.Application.Commands.Update;
 
-public class UpdateUserCommandValidator
+public class UpdateUserValidator
     : AbstractValidator<IdentifiedCommand<Guid, UpdateUserCommand, Unit>>
 {
-    public UpdateUserCommandValidator()
+    public UpdateUserValidator()
     {
         RuleFor(c => c.Command.FirstName)
             .NotEmpty()
