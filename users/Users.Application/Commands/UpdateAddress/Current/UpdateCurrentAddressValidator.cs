@@ -2,9 +2,9 @@ using FluentValidation;
 
 namespace Users.Application.Commands.UpdateAddress.Current;
 
-public class UpdateAddressByIdValidator : AbstractValidator<UpdateAddressCommand>
+public class UpdateCurrentAddressValidator : AbstractValidator<UpdateAddressCommand>
 {
-    public UpdateAddressByIdValidator()
+    public UpdateCurrentAddressValidator()
     {
         RuleFor(c => c.Country)
             .NotEmpty()
