@@ -134,7 +134,7 @@ public static class UserEndpoints
 
     public static async Task<NoContent> UpdateCurrentAddress(
         [FromServices] ISender sender,
-        [FromBody] UpdateUserCommand command,
+        [FromBody] UpdateAddressCommand command,
         CancellationToken cancellationToken)
     {
         await sender.Send(command, cancellationToken);
