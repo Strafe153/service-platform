@@ -5,11 +5,11 @@ using Users.Application.Exceptions;
 using Users.Application.Telemetry;
 using Users.Domain.Aggregates.User;
 
-namespace Users.Application.Commands.UpdateAddress;
+namespace Users.Application.Commands.UpdateAddress.ById;
 
-public sealed class UpdateAddressCommandHandler(
+public sealed class UpdateAddressByIdHandler(
     IUsersRepository usersRepository,
-    ILogger<UpdateAddressCommandHandler> logger)
+    ILogger<UpdateAddressByIdHandler> logger)
         : IRequestHandler<IdentifiedCommand<Guid, UpdateAddressCommand, Unit>, Unit>
 {
     public async Task<Unit> Handle(

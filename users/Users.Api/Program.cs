@@ -7,6 +7,7 @@ using Users.Api.Configurations.Messaging;
 using Users.Api.Configurations.OpenTelemetry;
 using Users.Api.Endpoints;
 using Users.Api.Services;
+using Users.Application;
 using Users.Application.Abstractions;
 using Users.Domain.Aggregates.User;
 using Users.Infrastructure.Messaging;
@@ -25,7 +26,7 @@ builder.Services.ConfigureKeycloak(builder.Configuration);
 builder.Services.ConfigureMassTransit(builder.Configuration);
 builder.Services.ConfigureMediatR();
 
-builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
+builder.Services.AddValidatorsFromAssembly(typeof(AssemblyReference).Assembly);
 
 builder.Services
     .AddProblemDetails()

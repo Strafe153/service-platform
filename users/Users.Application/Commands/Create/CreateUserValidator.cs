@@ -3,9 +3,9 @@ using Users.Application.Helpers;
 
 namespace Users.Application.Commands.Create;
 
-public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
+public class CreateUserValidator : AbstractValidator<CreateUserCommand>
 {
-    public CreateUserCommandValidator()
+    public CreateUserValidator()
     {
         RuleFor(c => c.Email)
             .NotEmpty()

@@ -7,4 +7,4 @@ public sealed record UpdateAddressCommand(
     string State,
     string City,
     string ZipCode,
-    string? Street) : IRequest;
+    string? Street) : IRequest<Unit>;

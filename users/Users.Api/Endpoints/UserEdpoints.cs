@@ -43,7 +43,7 @@ public static class UserEndpoints
             .RequireAuthorization(KeycloakConstants.Policies.AdminOnly);
         
         group.MapGet("fetch-picture-url/{key}", GetFetchPresignedUrl).RequireAuthorization();
-        group.MapGet("upload-picture-url/{type}", GetUploadPresignedUrl).RequireAuthorization();
+        group.MapGet("upload-picture-url", GetUploadPresignedUrl).RequireAuthorization();
 
         var meGroup = group
             .MapGroup("me")
@@ -51,6 +51,7 @@ public static class UserEndpoints
 
         meGroup.MapGet(string.Empty, GetCurrent);
         meGroup.MapPut(string.Empty, UpdateCurrent);
+        meGroup.MapPut("address", UpdateCurrentAddress);
         meGroup.MapDelete(string.Empty, DeleteCurrent);
     }
 
@@ -105,28 +106,6 @@ public static class UserEndpoints
         return TypedResults.NoContent();
     }
 
-    public static async Task<Ok<CreateFetchPresignedUrlResponse>> GetFetchPresignedUrl(
-        [FromServices] ISender sender,
-        [FromRoute] string key,
-        CancellationToken cancellationToken)
-    {
-        CreateFetchPresignedUrlCommand command = new(key);
-        var response = await sender.Send(command, cancellationToken);
-
-        return TypedResults.Ok(response);
-    }
-
-    public static async Task<Ok<CreateUploadPresignedUrlResponse>> GetUploadPresignedUrl(
-        [FromServices] ISender sender,
-        [FromRoute] string type,
-        CancellationToken cancellationToken)
-    {
-        CreateUploadPresignedUrlCommand command = new(type);
-        var response = await sender.Send(command, cancellationToken);
-
-        return TypedResults.Ok(response);
-    }
-
     public static async Task<NoContent> Delete(
         [FromServices] ISender sender,
         [AsParameters] DeleteUserByIdCommand command,
@@ -153,11 +132,42 @@ public static class UserEndpoints
         return TypedResults.NoContent();
     }
 
+    public static async Task<NoContent> UpdateCurrentAddress(
+        [FromServices] ISender sender,
+        [FromBody] UpdateUserCommand command,
+        CancellationToken cancellationToken)
+    {
+        await sender.Send(command, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
     public static async Task<NoContent> DeleteCurrent(
         [FromServices] ISender sender,
         CancellationToken cancellationToken)
     {
         await sender.Send(DeleteCurrentUserCommand.Instance, cancellationToken);
         return TypedResults.NoContent();
+    }
+
+    public static async Task<Ok<CreateFetchPresignedUrlResponse>> GetFetchPresignedUrl(
+        [FromServices] ISender sender,
+        [FromRoute] string key,
+        CancellationToken cancellationToken)
+    {
+        CreateFetchPresignedUrlCommand command = new(key);
+        var response = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(response);
+    }
+
+    public static async Task<Ok<CreateUploadPresignedUrlResponse>> GetUploadPresignedUrl(
+        [FromServices] ISender sender,
+        [FromQuery] string type,
+        CancellationToken cancellationToken)
+    {
+        CreateUploadPresignedUrlCommand command = new(type);
+        var response = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(response);
     }
 }

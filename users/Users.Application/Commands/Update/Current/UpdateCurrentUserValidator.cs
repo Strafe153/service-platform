@@ -1,29 +1,27 @@
 using FluentValidation;
-using MediatR;
 using Users.Application.Helpers;
 
-namespace Users.Application.Commands.Update;
+namespace Users.Application.Commands.Update.Current;
 
-public class UpdateUserCommandValidator
-    : AbstractValidator<IdentifiedCommand<Guid, UpdateUserCommand, Unit>>
+public class UpdateCurrentUserValidator : AbstractValidator<UpdateUserCommand>
 {
-    public UpdateUserCommandValidator()
+    public UpdateCurrentUserValidator()
     {
-        RuleFor(c => c.Command.FirstName)
+        RuleFor(c => c.FirstName)
             .NotEmpty()
             .MaximumLength(25);
 
-        RuleFor(c => c.Command.LastName)
+        RuleFor(c => c.LastName)
             .NotEmpty()
             .MaximumLength(25);
 
-        RuleFor(c => c.Command.PhoneNumber)
+        RuleFor(c => c.PhoneNumber)
             .NotEmpty()
             .MinimumLength(10)
             .MaximumLength(15)
             .Matches(ValidationHelper.PhoneNumber());
 
-        RuleFor(c => c.Command.BirthDate)
+        RuleFor(c => c.BirthDate)
             .NotEmpty()
             .Must(ValidationHelper.BeValidBirthDate);
     }

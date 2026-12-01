@@ -7,9 +7,9 @@ using Users.Domain.Aggregates.User;
 
 namespace Users.Application.Commands.Update.ById;
 
-public sealed class UpdateUserByIdCommandHandler(
+public sealed class UpdateUserByIdHandler(
     IUsersRepository usersRepository,
-    ILogger<UpdateUserByIdCommandHandler> logger)
+    ILogger<UpdateUserByIdHandler> logger)
         : IRequestHandler<IdentifiedCommand<Guid, UpdateUserCommand, Unit>, Unit>
 {
     public async Task<Unit> Handle(

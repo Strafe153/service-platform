@@ -1,21 +1,23 @@
 using System.Diagnostics;
 using MediatR;
-using Users.Domain.Aggregates.User;
-using Users.Application.Abstractions;
 using Microsoft.Extensions.Logging;
+using Users.Application.Abstractions;
 using Users.Application.Exceptions;
 using Users.Application.Telemetry;
+using Users.Domain.Aggregates.User;
 
-namespace Users.Application.Commands.Update.Current;
+namespace Users.Application.Commands.UpdateAddress.Current;
 
-public sealed class UpdateCurrentUserCommandHandler(
+public sealed class UpdateCurrentAddressHandler(
     ICurrentUserService currentuserService,
     IUsersRepository usersRepository,
-    ILogger<UpdateCurrentUserCommandHandler> logger) : IRequestHandler<UpdateUserCommand, Unit>
+    ILogger<UpdateCurrentAddressHandler> logger) : IRequestHandler<UpdateAddressCommand, Unit>
 {
-    public async Task<Unit> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(
+        UpdateAddressCommand command,
+        CancellationToken cancellationToken)
     {
-        using var activity = UsersTelemetry.ActivitySource.StartActivity("users.update");
+        using var activity = UsersTelemetry.ActivitySource.StartActivity("users.address.update");
 
         var authProviderId = currentuserService.GetId();
 
@@ -24,17 +26,18 @@ public sealed class UpdateCurrentUserCommandHandler(
             var user = await usersRepository.GetByAuthProviderIdAsync(authProviderId, cancellationToken)
                 ?? throw new NullReferenceException($"User with auth provider id {authProviderId} not found.");
 
-            user.Update(
-                request.FirstName,
-                request.LastName,
-                request.PhoneNumber,
-                request.BirthDate);
+            user.UpdateAddress(
+                command.Country,
+                command.State,
+                command.City,
+                command.ZipCode,
+                command.Street);
 
             usersRepository.Update(user);
             await usersRepository.SaveChangesAsync(cancellationToken);
 
-            logger.LogInformation("Successfully updated the user with Id={Id}", user.Id);
-            UsersTelemetry.UsersUpdated.Add(1);
+            logger.LogInformation("Successfully updated the address of the user with Id={Id}", user.Id);
+            UsersTelemetry.UserAddressUpdated.Add(1);
 
             activity?
                 .SetTag("user.id", user.Id)
@@ -46,10 +49,10 @@ public sealed class UpdateCurrentUserCommandHandler(
         catch (DatabaseException)
         {
             logger.LogError(
-                "Failed to update the user with AuthProviderId={Id} due to a database failure",
+                "Failed to update the address of the user with Id={Id} due to a database failure",
                 authProviderId);
 
-            UsersTelemetry.UserUpdateFailures.IncrementError();
+            UsersTelemetry.UserAddressUpdateFailures.IncrementError();
             activity?.SetStatus(ActivityStatusCode.Error, "Database update failed");
 
             throw;
@@ -57,11 +60,11 @@ public sealed class UpdateCurrentUserCommandHandler(
         catch (Exception ex)
         {
             logger.LogError(
-                "Failed to update the user with AuthProviderId={Id} due to the exception: {Exception}",
+                "Failed to update the address of user with Id={Id} due to the exception: {Exception}",
                 authProviderId,
                 ex.Message);
 
-            UsersTelemetry.UserUpdateFailures.IncrementError();
+            UsersTelemetry.UserAddressUpdateFailures.IncrementError();
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
 
             throw;

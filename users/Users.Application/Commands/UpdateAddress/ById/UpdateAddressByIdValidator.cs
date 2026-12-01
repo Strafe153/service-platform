@@ -1,12 +1,12 @@
 using FluentValidation;
 using MediatR;
 
-namespace Users.Application.Commands.UpdateAddress;
+namespace Users.Application.Commands.UpdateAddress.ById;
 
-public class UpdateAddressCommandValidator
+public class UpdateAddressByIdValidator
     : AbstractValidator<IdentifiedCommand<Guid, UpdateAddressCommand, Unit>>
 {
-    public UpdateAddressCommandValidator()
+    public UpdateAddressByIdValidator()
     {
         RuleFor(c => c.Command.Country)
             .NotEmpty()

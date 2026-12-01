@@ -1,5 +1,7 @@
 using System.Net;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+using DotNet.Testcontainers.Images;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -7,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Testcontainers.Floci;
 using Testcontainers.Keycloak;
 using Testcontainers.MsSql;
 using Testcontainers.RabbitMq;
@@ -18,13 +21,17 @@ namespace Integration.Tests;
 public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const int InternalKeycloakPort = 8080;
+    private const int InternalFlociPort = 4566;
+    private const int InternalStoragePort = 5147;
+
     private const string RabbitMqUser = "mquser";
     private const string RabbitMqPassword = "mqpass";
+    private const string FlociName = "floci-integration";
 
-    private readonly MsSqlContainer _msSqlContainer =
+    private static readonly MsSqlContainer _msSqlContainer =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
-    private readonly RabbitMqContainer _rabbitMqcontainer = new RabbitMqBuilder(
+    private static readonly RabbitMqContainer _rabbitMqcontainer = new RabbitMqBuilder(
         "docker.io/library/rabbitmq:4.2.0-management")
             .WithUsername(RabbitMqUser)
             .WithPassword(RabbitMqPassword)
@@ -41,6 +48,19 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
                 .ForPath("/realms/users/.well-known/openid-configuration")
                 .ForStatusCode(HttpStatusCode.OK)))
         .Build();
+
+    private static readonly FlociContainer _flociContainer = new FlociBuilder("docker.io/floci/floci:2.6.0")
+        .WithName(FlociName)
+        .WithPortBinding(InternalFlociPort, true)
+        .Build();
+
+    private static readonly IFutureDockerImage _storageImage = new ImageFromDockerfileBuilder()
+        .WithDockerfileDirectory(
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "storage"))
+        .WithDockerfile("Dockerfile")
+        .Build();
+
+    private static IContainer _storageContainer = default!;
 
     public static Guid AdminId => Guid.Parse("01b940e9-4cb8-4035-97d8-59ceb16a4338");
     public static Guid TestId => Guid.Parse("7e5054cb-1609-4979-a40d-c0db5cffa938");
@@ -63,7 +83,22 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
         await Task.WhenAll(
             _msSqlContainer.StartAsync(),
             _rabbitMqcontainer.StartAsync(),
-            _keycloakContainer.StartAsync());
+            _keycloakContainer.StartAsync(),
+            _flociContainer.StartAsync(),
+            _storageImage.CreateAsync());
+
+        var flociPort = _flociContainer.GetMappedPublicPort();
+
+        _storageContainer = new ContainerBuilder(_storageImage)
+            .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+            .WithEnvironment("ASPNETCORE_HTTP_PORTS", InternalStoragePort.ToString())
+            .WithEnvironment("Storage__Url", $"http://{FlociName}:{flociPort}")
+            .WithEnvironment("AWS_ACCESS_KEY_ID", "test")
+            .WithEnvironment("AWS_SECRET_ACCESS_KEY", "test")
+            .WithPortBinding(InternalStoragePort, true)
+            .Build();
+
+        await _storageContainer.StartAsync();
 
         await SeedDataAsync();
     }
@@ -73,7 +108,11 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
         await Task.WhenAll(
             _msSqlContainer.StopAsync(),
             _rabbitMqcontainer.StopAsync(),
-            _keycloakContainer.StopAsync());
+            _keycloakContainer.StopAsync(),
+            _flociContainer.StartAsync(),
+            _storageContainer.StopAsync());
+
+        await _storageImage.DeleteAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -94,6 +133,9 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
             var keycloakPort = _keycloakContainer.GetMappedPublicPort(InternalKeycloakPort);
             var keycloakAddress = $"http://localhost:{keycloakPort}/";
 
+            var storagePort = _storageContainer.GetMappedPublicPort(InternalStoragePort).ToString();
+            var storageUrl = $"http://localhost:{storagePort}";
+
             var appsettingsConfigs = GetRootFilePath("appsettings.json");
             b.AddJsonFile(appsettingsConfigs);
 
@@ -102,6 +144,7 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
                 ["RabbitMq:Port"] = rabbitMqPort,
                 ["Keycloak:auth-server-url"] = keycloakAddress,
                 ["KeycloakAdmin:auth-server-url"] = keycloakAddress,
+                ["Storage:Url"] = storageUrl,
             };
 
             b.AddInMemoryCollection(configs);

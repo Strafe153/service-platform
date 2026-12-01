@@ -3,7 +3,7 @@ using Users.Application.Abstractions;
 
 namespace Users.Application.Commands.CreateUploadPresignedUrl;
 
-public sealed class CreateUploadPresignedUrlCommandHandler(IStorageClient client)
+public sealed class CreateUploadPresignedUrlHandler(IStorageClient client)
     : IRequestHandler<CreateUploadPresignedUrlCommand, CreateUploadPresignedUrlResponse>
 {
     public async Task<CreateUploadPresignedUrlResponse> Handle(

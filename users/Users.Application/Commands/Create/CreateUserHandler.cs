@@ -5,7 +5,6 @@ using Users.Application.Abstractions;
 using Users.Application.Constants;
 using Users.Application.Exceptions;
 using Users.Application.Mapping;
-using Users.Application.Models;
 using Users.Application.Queries.Dto;
 using Users.Application.Telemetry;
 using Users.Domain.Aggregates.User;
@@ -13,11 +12,11 @@ using Users.Domain.Events;
 
 namespace Users.Application.Commands.Create;
 
-public sealed class CreateUserCommandHandler(
+public sealed class CreateUserHandler(
     IUsersRepository usersRepository,
     IMessagePublisher messagePublisher,
     IUserService userService,
-    ILogger<CreateUserCommandHandler> logger) : IRequestHandler<CreateUserCommand, UserReadDto>
+    ILogger<CreateUserHandler> logger) : IRequestHandler<CreateUserCommand, UserReadDto>
 {
     public async Task<UserReadDto> Handle(CreateUserCommand command, CancellationToken cancellationToken)
     {

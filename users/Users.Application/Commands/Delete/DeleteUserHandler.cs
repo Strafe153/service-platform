@@ -9,7 +9,7 @@ using Users.Domain.Events;
 
 namespace Users.Application.Commands.Delete;
 
-public abstract class DeleteUserCommandHandler
+public abstract class DeleteUserHandler
 {
     private readonly IUserService _authService;
     private readonly IMessagePublisher _messagePublisher;
@@ -17,7 +17,7 @@ public abstract class DeleteUserCommandHandler
 
     protected readonly IUsersRepository _usersRepository;
 
-    public DeleteUserCommandHandler(
+    public DeleteUserHandler(
         IUsersRepository usersRepository,
         IUserService userService,
         IMessagePublisher messagePublisher,

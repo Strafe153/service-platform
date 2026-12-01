@@ -5,17 +5,17 @@ using Users.Domain.Aggregates.User;
 
 namespace Users.Application.Commands.Delete.Current;
 
-public sealed class DeleteCurrentUserCommandHandler
-    : DeleteUserCommandHandler, IRequestHandler<DeleteCurrentUserCommand>
+public sealed class DeleteCurrentUserHandler
+    : DeleteUserHandler, IRequestHandler<DeleteCurrentUserCommand>
 {
     private readonly ICurrentUserService _currentUser;
 
-    public DeleteCurrentUserCommandHandler(
+    public DeleteCurrentUserHandler(
         ICurrentUserService currentUserService,
         IUsersRepository usersRepository,
         IUserService userService,
         IMessagePublisher messagePublisher,
-        ILogger<DeleteCurrentUserCommandHandler> logger)
+        ILogger<DeleteCurrentUserHandler> logger)
             : base(usersRepository, userService, messagePublisher, logger)
     {
         _currentUser = currentUserService;

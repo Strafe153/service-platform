@@ -5,12 +5,12 @@ using Users.Domain.Aggregates.User;
 
 namespace Users.Application.Commands.Delete.ById;
 
-public sealed class DeleteUserByIdCommandHandler(
+public sealed class DeleteUserByIdHandler(
     IUsersRepository usersRepository,
     IUserService userService,
     IMessagePublisher messagePublisher,
-    ILogger<DeleteUserByIdCommandHandler> logger)
-        : DeleteUserCommandHandler(usersRepository, userService, messagePublisher, logger),
+    ILogger<DeleteUserByIdHandler> logger)
+        : DeleteUserHandler(usersRepository, userService, messagePublisher, logger),
         IRequestHandler<DeleteUserByIdCommand>
 {
     public async Task Handle(DeleteUserByIdCommand request, CancellationToken cancellationToken)
