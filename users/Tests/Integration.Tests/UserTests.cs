@@ -5,6 +5,7 @@ using System.Text.Json;
 using Users.Application.Commands.Create;
 using Users.Application.Commands.Update;
 using Users.Application.Commands.UpdateAddress;
+using Users.Application.Models;
 using Users.Application.Queries.Dto;
 using Users.Domain.Aggregates.User;
 using Xunit;
@@ -100,27 +101,6 @@ public class UserTests(UsersWebApplicationFactory factory)
 
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task GetById_Should_ReturnOk_WhenUserIsTheSame()
-    {
-        // Arrange
-        var client = factory.CreateClient();
-        CancellationTokenSource tokenSrc = new();
-
-        var token =  await GetTestUserAccessToken();
-        SetBearerToken(client, token);
-        
-        // Act
-        var url = $"users/{UsersWebApplicationFactory.TestId}";
-        var response = await client.GetAsync(url, tokenSrc.Token);
-        var dto = await response.Content.ReadFromJsonAsync<UserReadDto>(tokenSrc.Token);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotNull(dto);
-        Assert.Equal(UsersWebApplicationFactory.TestId, dto.Id);
     }
 
     [Fact]
@@ -253,30 +233,6 @@ public class UserTests(UsersWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task Update_Should_ReturnNoContent_WhenUserIsTheSame()
-    {
-        // Arrange
-        var client = factory.CreateClient();
-        CancellationTokenSource tokenSrc = new();
-
-        UpdateUserCommand command = new(
-            "Akira",
-            "Kurusu",
-            "0992384795",
-            new DateOnly(1987, 2, 3));
-
-        var token =  await GetJokerAccessToken();
-        SetBearerToken(client, token);
-
-        // Act
-        var url = $"users/{UsersWebApplicationFactory.JokerId}";
-        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
-
-    [Fact]
     public async Task Update_Should_ReturnNoContent_WhenUserIsAdmin()
     {
         // Arrange
@@ -332,7 +288,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token = await GetJokerAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -391,31 +347,6 @@ public class UserTests(UsersWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task UpdateAddress_Should_ReturnNoContent_WhenUserIsTheSame()
-    {
-        // Arrange
-        var client = factory.CreateClient();
-        CancellationTokenSource tokenSrc = new();
-
-        UpdateAddressCommand command = new(
-            "Ukraine",
-            "Ivano-Frankivsk Oblast",
-            "Ivano-Frankivsk",
-            "76000",
-            "Nezalezhnosti Street");
-
-        var token =  await GetJokerAccessToken();
-        SetBearerToken(client, token);
-
-        // Act
-        var url = $"users/{UsersWebApplicationFactory.JokerId}/address";
-        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
-
-    [Fact]
     public async Task UpdateAddress_Should_ReturnNoContent_WhenUserIsAdmin()
     {
         // Arrange
@@ -465,25 +396,6 @@ public class UserTests(UsersWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Theory]
-    [MemberData(nameof(GetInvalidUpdateAddressData))]
-    public async Task UpdateAddress_Should_ReturnBadRequest_WhenUserIsInValid(UpdateAddressCommand command)
-    {
-        // Arrange
-        var client = factory.CreateClient();
-        CancellationTokenSource tokenSrc = new();
-
-        var token =  await GetJokerAccessToken();
-        SetBearerToken(client, token);
-
-        // Act
-        var url = $"users/{UsersWebApplicationFactory.JokerId}/address";
-        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
     [Fact]
     public async Task Delete_Should_ReturnUnauthorized_WhenTokenIsNotProvided()
     {
@@ -515,24 +427,6 @@ public class UserTests(UsersWebApplicationFactory factory)
 
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Delete_Should_ReturnNoContent_WhenUserIsTheSame()
-    {
-        // Arrange
-        var client = factory.CreateClient();
-        CancellationTokenSource tokenSrc = new();
-
-        var token =  await GetCrowAccessToken();
-        SetBearerToken(client, token);
-
-        // Act
-        var url = $"users/{UsersWebApplicationFactory.CrowId}";
-        var response = await client.DeleteAsync(url, tokenSrc.Token);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
@@ -592,7 +486,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetJokerAccessToken();
+        var token = await GetJokerAccessToken();
         SetBearerToken(client, token);
         
         // Act
@@ -667,6 +561,47 @@ public class UserTests(UsersWebApplicationFactory factory)
     }
 
     [Fact]
+    public async Task UpdateCurrentAddress_Should_ReturnUnauthorized_WhenTokenIsNotProvided()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        UpdateAddressCommand command = new(
+            "Ukraine",
+            "Ivano-Frankivsk Oblast",
+            "Ivano-Frankivsk",
+            "76000",
+            "Nezalezhnosti Street");
+
+        // Act
+        var url = $"{MeEndpoint}/address";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(GetInvalidUpdateAddressData))]
+    public async Task UpdateCurrentAddress_Should_ReturnBadRequest_WhenUserIsInValid(UpdateAddressCommand command)
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        var token = await GetJokerAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = $"{MeEndpoint}/address";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task DeleteCurrent_Should_ReturnUnauthorized_WhenTokenIsNotProvided()
     {
         // Arrange
@@ -687,7 +622,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetSkullAccessToken();
+        var token = await GetSkullAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -695,6 +630,78 @@ public class UserTests(UsersWebApplicationFactory factory)
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetFetchPresignedUrl_Should_ReturnUnauthorized_WhenTokenIsNotProvided()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        // Act
+        var url = $"users/fetch-picture-url/{Guid.CreateVersion7()}";
+        var response = await client.GetAsync(url, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetFetchPresignedUrl_Should_ReturnUrl_WhenTokenIsProvided()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        var token = await GetJokerAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = $"users/fetch-picture-url/{Guid.CreateVersion7()}";
+        var response = await client.GetAsync(url, tokenSrc.Token);
+        var dto = await response.Content.ReadFromJsonAsync<FetchStorageUrlResponse>(tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(dto);
+        Assert.NotEmpty(dto.Url);
+    }
+
+    [Fact]
+    public async Task GetUploadPresignedUrl_Should_ReturnUnauthorized_WhenTokenIsNotProvided()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        // Act
+        var url = "users/upload-picture-url?type=image%2Fjpeg";
+        var response = await client.GetAsync(url, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetUploadPresignedUrl_Should_ReturnUrl_WhenTokenIsProvided()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        var token = await GetJokerAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = "users/upload-picture-url?type=%2Ejpg";
+        var response = await client.GetAsync(url, tokenSrc.Token);
+        var dto = await response.Content.ReadFromJsonAsync<FetchStorageUrlResponse>(tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(dto);
+        Assert.NotEmpty(dto.Url);
     }
 
     public static IEnumerable<object[]> GetInvalidCreateUserData() =>

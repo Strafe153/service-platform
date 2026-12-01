@@ -2,12 +2,12 @@ using FluentValidation;
 using MediatR;
 using Users.Application.Helpers;
 
-namespace Users.Application.Commands.Update;
+namespace Users.Application.Commands.Update.ById;
 
-public class UpdateUserValidator
+public class UpdateUserByIdValidator
     : AbstractValidator<IdentifiedCommand<Guid, UpdateUserCommand, Unit>>
 {
-    public UpdateUserValidator()
+    public UpdateUserByIdValidator()
     {
         RuleFor(c => c.Command.FirstName)
             .NotEmpty()
