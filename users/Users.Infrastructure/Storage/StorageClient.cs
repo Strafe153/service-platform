@@ -1,4 +1,8 @@
-using System.Net.Http.Json;
+using System.Net;
+using System.Text.Json;
+using Amazon.Lambda;
+using Amazon.Lambda.APIGatewayEvents;
+using Amazon.Lambda.Model;
 using Microsoft.Extensions.Options;
 using Users.Application.Abstractions;
 using Users.Application.Models;
@@ -7,37 +11,122 @@ namespace Users.Infrastructure.Storage;
 
 public sealed class StorageClient : IStorageClient
 {
-    private readonly HttpClient _client;
+    private readonly IAmazonLambda _lambda;
     private readonly StorageConfiguration _configuration;
 
-    public StorageClient(HttpClient client, IOptions<StorageConfiguration> configuration)
+    public StorageClient(IAmazonLambda lambda, IOptions<StorageConfiguration> configuration)
     {
-        _client = client;
+        _lambda = lambda;
         _configuration = configuration.Value;
     }
 
     public async Task<FetchStorageUrlResponse> GetPresignedUrl(string key, CancellationToken cancellationToken)
     {
-        var response = await _client.GetAsync($"/{_configuration.Bucket}/{key}", cancellationToken);
-        response.EnsureSuccessStatusCode();
+        var bucket = _configuration.Bucket;
+        var path = $"/{bucket}/{key}";
 
-        var url = await response.Content.ReadFromJsonAsync<string>(cancellationToken)
-            ?? throw new InvalidOperationException("The fetch response is null");
+        APIGatewayHttpApiV2ProxyRequest proxyRequest = new()
+        {
+            Version = "2.0",
+            RouteKey = "GET /{bucket}/{key}",
+            RawPath = path,
+            PathParameters = new Dictionary<string, string>
+            {
+                ["bucket"] = bucket,
+                ["key"] = key,
+            },
+            RequestContext = new()
+            {
+                Http = new()
+                {
+                    Method = "GET",
+                    Path = path,
+                },
+            },
+        };
 
-        return new(url);
+        var invokeRequest = CreateInvokeRequest("CreateFetchUrl", proxyRequest);
+        var response = await InvokeAsync(invokeRequest, cancellationToken);
+
+        return new(response.Body);
     }
 
     public async Task<UploadStorageUrlResponse> UploadAsync(string type, CancellationToken cancellationToken)
     {
-        using var response = await _client.GetAsync(
-            $"upload/{_configuration.Bucket}?type={type}",
-            cancellationToken);
+        var bucket = _configuration.Bucket;
+        var path = $"/upoad/{bucket}";
+        
+        APIGatewayHttpApiV2ProxyRequest proxyRequest = new()
+        {
+            Version = "2.0",
+            RouteKey = "GET /upload/{bucket}",
+            RawPath = path,
+            RawQueryString = $"type={type}",
+            PathParameters = new Dictionary<string, string>
+            {
+                ["bucket"] = bucket,
+            },
+            QueryStringParameters = new Dictionary<string, string>
+            {
+                ["type"] = type,
+            },
+            RequestContext = new()
+            {
+                Http = new()
+                {
+                    Method = "GET",
+                    Path = path,
+                },
+            },
+        };
 
-        response.EnsureSuccessStatusCode();
+        var invokeRequest = CreateInvokeRequest("CreateUploadUrl", proxyRequest);
+        var response = await InvokeAsync(invokeRequest, cancellationToken);
 
-        var uploadResponse = await response.Content.ReadFromJsonAsync<UploadStorageUrlResponse>(cancellationToken)
-            ?? throw new InvalidOperationException("The upload response is null");
+        var urlResponse = JsonSerializer.Deserialize<UploadStorageUrlResponse>(response.Body)
+            ?? throw new InvalidOperationException("Failed to deserialize upload storage URL response");
 
-        return uploadResponse;
+        return urlResponse;
+    }
+
+    private static InvokeRequest CreateInvokeRequest(
+        string functionName,
+        APIGatewayHttpApiV2ProxyRequest request)
+    {
+        var payload = JsonSerializer.Serialize(request);
+
+        InvokeRequest invokeRequest = new()
+        {
+            FunctionName = functionName,
+            InvocationType = InvocationType.RequestResponse,
+            Payload = payload,
+        };
+
+        return invokeRequest;
+    }
+
+    private async Task<APIGatewayHttpApiV2ProxyResponse> InvokeAsync(
+        InvokeRequest request,
+        CancellationToken cancellationToken)
+    {
+        const string unsuccessfulResponseMessage = "The response was not successful";
+
+        var response = await _lambda.InvokeAsync(request, cancellationToken);
+
+        if (!string.IsNullOrEmpty(response.FunctionError))
+        {
+            throw new InvalidOperationException(unsuccessfulResponseMessage);
+        }
+
+        var proxyResponse = await JsonSerializer.DeserializeAsync<APIGatewayHttpApiV2ProxyResponse>(
+            response.Payload, cancellationToken: cancellationToken)
+                ?? throw new InvalidOperationException("Failed to deserialize the response");
+
+        if (proxyResponse.StatusCode != (int)HttpStatusCode.OK)
+        {
+            throw new InvalidOperationException(unsuccessfulResponseMessage);
+        }
+
+        return proxyResponse;
     }
 }

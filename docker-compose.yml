@@ -21,22 +21,6 @@ services:
       - Storage__Url=http://floci:5147
       - OpenTelemetry__Endpoint=http://otel-collector:4317
     
-  storage:
-    build:
-      context: ./storage
-      dockerfile: ./Dockerfile
-    container_name: storage
-    ports:
-      - 5147:5147
-    depends_on:
-      - floci
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_HTTP_PORTS=5147
-      - AWS_ACCESS_KEY_ID=${STORAGE_AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${STORAGE_AWS_SECRET_ACCESS_KEY}
-      - Storage__Url=http://floci:4566
-
   sql_server:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: users_db
@@ -66,7 +50,7 @@ services:
     environment:
       - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN}
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASS}
-      KC_HOSTNAME=keycloak # comment out for local development
+      - KC_HOSTNAME=keycloak # comment out for local development
     command: start-dev
     ports:
       - 8080:8080

@@ -8,6 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Amazon.Lambda.APIGatewayEvents" Version="[3.0.1]" />
+    <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="[4.1.0.3]" />
+    <PackageReference Include="AWSSDK.Lambda" Version="[4.1.4]" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="[9.0.11]" />
     <PackageReference Include="MassTransit.RabbitMQ" Version="[8.5.5]" />
   </ItemGroup>

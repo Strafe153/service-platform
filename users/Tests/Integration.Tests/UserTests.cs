@@ -694,7 +694,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         SetBearerToken(client, token);
 
         // Act
-        var url = "users/upload-picture-url?type=%2Ejpg";
+        var url = "users/upload-picture-url?type=image%2Fpng";
         var response = await client.GetAsync(url, tokenSrc.Token);
         var dto = await response.Content.ReadFromJsonAsync<FetchStorageUrlResponse>(tokenSrc.Token);
 
