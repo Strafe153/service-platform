@@ -60,5 +60,5 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           push: true
-          context: ./storage
+          context: ./storage/Storage.Lambda
           tags: ghcr.io/${{ steps.image_name.outputs.name }}/storage:latest
