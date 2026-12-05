@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 env:
-  PROJECT_PATH: Storage.csproj
+  PROJECT_PATH: Storage.Lambda.csproj
 
 jobs:
   build_storage:
@@ -23,7 +23,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: ./storage
+        working-directory: ./storage/Storage.Lambda
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v4
