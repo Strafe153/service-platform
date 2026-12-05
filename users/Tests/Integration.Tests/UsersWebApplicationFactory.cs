@@ -56,7 +56,7 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
 
     private static readonly IFutureDockerImage _storageImage = new ImageFromDockerfileBuilder()
         .WithDockerfileDirectory(
-            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "storage"))
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "storage", "Storage.Lambda"))
         .WithDockerfile("Dockerfile")
         .Build();
 

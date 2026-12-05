@@ -1,5 +1,5 @@
+using Amazon.Lambda;
 using FluentValidation;
-using Microsoft.Extensions.Options;
 using Users.Api;
 using Users.Api.Configurations;
 using Users.Api.Configurations.Authorization;
@@ -26,28 +26,25 @@ builder.Services.ConfigureKeycloak(builder.Configuration);
 builder.Services.ConfigureMassTransit(builder.Configuration);
 builder.Services.ConfigureMediatR();
 
-builder.Services.AddValidatorsFromAssembly(typeof(AssemblyReference).Assembly);
+builder.Services.AddValidatorsFromAssembly(typeof(ApplicationAssemblyReference).Assembly);
 
 builder.Services
     .AddProblemDetails()
     .AddExceptionHandler<ExceptionHandler>();
 
+// Potentially move this registration to their respective projects
 builder.Services.AddScoped<IUsersRepository, UsersRepository>();
 
-// Potentially move this registration to their respective projects
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IMessagePublisher, MessagePublisher>();
 
+builder.Services.AddAWSService<IAmazonLambda>();
+
 builder.Services.AddOptions<StorageConfiguration>().Bind(
     builder.Configuration.GetSection(ConfigConstants.Storage));
 
-builder.Services.AddHttpClient<IStorageClient, StorageClient>((sp, c) =>
-{
-    var storage = sp.GetRequiredService<IOptions<StorageConfiguration>>();
-    c.BaseAddress = new Uri(storage.Value.Url);
-});
-// end
+builder.Services.AddScoped<IStorageClient, StorageClient>();
 
 var app = builder.Build();
 

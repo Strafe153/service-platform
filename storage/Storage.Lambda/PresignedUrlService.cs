@@ -2,9 +2,9 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Options;
 
-namespace Storage;
+namespace Storage.Lambda;
 
-internal sealed class PresignedUrlService
+public sealed class PresignedUrlService
 {
     private readonly IAmazonS3 _s3;
     private readonly PresignedUrlConfiguration _config;
@@ -49,7 +49,19 @@ internal sealed class PresignedUrlService
             Expires = DateTime.UtcNow.AddSeconds(_config.Duration),
             Protocol = protocol,
         };
-
+        
         return request;
     }
+}
+
+public sealed record StorageConfiguration
+{
+    public required string Url { get; init; }
+    public required string Region { get; init; }
+}
+
+public sealed record PresignedUrlConfiguration
+{
+    public required int Duration { get; set; }
+    public required bool UseHttps { get; set; }
 }
