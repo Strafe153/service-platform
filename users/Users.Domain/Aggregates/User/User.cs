@@ -2,6 +2,8 @@ namespace Users.Domain.Aggregates.User;
 
 public sealed class User : Entity<Guid>, IAggregateRoot
 {
+    public const byte ProfilePictureKeyLength = 32;
+
     public string Email { get; private set; }
 
     public string FirstName { get; private set; }
@@ -13,8 +15,11 @@ public sealed class User : Entity<Guid>, IAggregateRoot
     public DateOnly BirthDate { get; private set; }
 
     public string AuthProviderId { get; private set; }
+    
+    public string? ProfilePictureKey { get; private set; }
 
     public Address Address { get; private set; }
+
 
     // This constructor is needed for EF to run migrations,
     // however the warnings appear due to properties not being set in here
@@ -61,4 +66,6 @@ public sealed class User : Entity<Guid>, IAggregateRoot
         string zipCode,
         string? street) =>
             Address = new(country, state, city, zipCode, street);
+
+    public void UpdateProfilePictureKey(string key) => ProfilePictureKey = key;
 }

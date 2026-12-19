@@ -22,6 +22,22 @@ namespace Users.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Users.Domain.Aggregates.DeleteProfilePictureMessage.DeleteProfilePictureMessage", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("DeleteProfilePictureMessages");
+                });
+
             modelBuilder.Entity("Users.Domain.Aggregates.User.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -55,6 +71,10 @@ namespace Users.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
+
+                    b.Property<string>("ProfilePictureKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.HasKey("Id");
 

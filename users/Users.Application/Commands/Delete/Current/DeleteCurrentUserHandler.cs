@@ -14,9 +14,10 @@ public sealed class DeleteCurrentUserHandler
         ICurrentUserService currentUserService,
         IUsersRepository usersRepository,
         IUserService userService,
+        IDeleteProfilePictureMessageService deleteProfilePictureMessageService,
         IMessagePublisher messagePublisher,
         ILogger<DeleteCurrentUserHandler> logger)
-            : base(usersRepository, userService, messagePublisher, logger)
+            : base(usersRepository, userService, deleteProfilePictureMessageService, messagePublisher, logger)
     {
         _currentUser = currentUserService;
     }

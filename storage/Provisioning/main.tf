@@ -27,6 +27,11 @@ locals {
       function_name = "CreateFetchUrl"
       handler       = "Storage.Lambda::Storage.Lambda.Functions_CreateFetchUrl_Generated::CreateFetchUrl"
     }
+
+    delete_objects = {
+      function_name = "DeleteObjects"
+      handler       = "Storage.Lambda::Storage.Lambda.Functions_DeleteObjectsAsync_Generated::DeleteObjectsAsync"
+    }
   }
 }
 

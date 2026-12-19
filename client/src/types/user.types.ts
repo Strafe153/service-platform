@@ -25,6 +25,7 @@ export interface UserReadDto {
   phoneNumber: string;
   birthDate: Date;
   address: AddressDto;
+  profilePictureKey: string | undefined;
 }
 
 export interface UserUpdateDto {
@@ -34,10 +35,28 @@ export interface UserUpdateDto {
   birthDate: string;
 }
 
+export interface UserUpdateProfilePictureKeyDto {
+  id: Guid;
+  key: string;
+}
+
+export interface UserUpdateCurrentProfilePictureKeyDto {
+  key: string;
+}
+
 export interface AddressDto {
   country: string;
   state: string;
   city: string;
   zipCode: string;
   street?: string;
+}
+
+export interface FetchPicturePresignedUrlDto {
+  url: string;
+}
+
+export interface UploadPicturePresignedUrlDto {
+  key: string;
+  url: string;
 }

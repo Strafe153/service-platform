@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Box, Typography } from "@mui/material";
+import { Typography } from "@mui/material";
+import CenteredBox from "./CenteredBox";
 
 type ErrorMessageProps = {
   value: string;
@@ -9,20 +10,13 @@ export default function ErrorMessage({ value }: ErrorMessageProps) {
   const { t } = useTranslation();
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        flexGrow: 1,
-      }}
-    >
+    <CenteredBox>
       <Typography
         variant="h5"
         color="error"
       >
         {t(value)}
       </Typography>
-    </Box>
+    </CenteredBox>
   );
 }

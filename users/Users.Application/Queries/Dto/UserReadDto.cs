@@ -7,4 +7,5 @@ public sealed record UserReadDto(
     string LastName,
     string PhoneNumber,
     DateOnly BirthDate,
-    AddressReadDto Address);
+    AddressReadDto Address,
+    string? ProfilePictureKey);

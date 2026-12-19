@@ -8,9 +8,10 @@ namespace Users.Application.Commands.Delete.ById;
 public sealed class DeleteUserByIdHandler(
     IUsersRepository usersRepository,
     IUserService userService,
+    IDeleteProfilePictureMessageService deleteProfilePictureMessageService,
     IMessagePublisher messagePublisher,
     ILogger<DeleteUserByIdHandler> logger)
-        : DeleteUserHandler(usersRepository, userService, messagePublisher, logger),
+        : DeleteUserHandler(usersRepository, userService, deleteProfilePictureMessageService, messagePublisher, logger),
         IRequestHandler<DeleteUserByIdCommand>
 {
     public async Task Handle(DeleteUserByIdCommand request, CancellationToken cancellationToken)

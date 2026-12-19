@@ -10,6 +10,8 @@ using Users.Application.Commands.Delete.ById;
 using Users.Application.Commands.Delete.Current;
 using Users.Application.Commands.Update;
 using Users.Application.Commands.UpdateAddress;
+using Users.Application.Commands.UpdateProfilePictureKey.ById;
+using Users.Application.Commands.UpdateProfilePictureKey.Current;
 using Users.Application.Queries.Dto;
 using Users.Application.Queries.GetAll;
 using Users.Application.Queries.GetById;
@@ -21,6 +23,7 @@ public static class UserEndpoints
     public static void RegisterUserEndpoints(this WebApplication app)
     {
         const string idSpecifier = "{id:guid}";
+        const string profilePictureKeySpecifier = "profile-picture-key";
 
         var group = app.MapGroup("users");
 
@@ -41,6 +44,9 @@ public static class UserEndpoints
 
         group.MapDelete(idSpecifier, Delete)
             .RequireAuthorization(KeycloakConstants.Policies.AdminOnly);
+
+        group.MapPut(profilePictureKeySpecifier, UpdateProfilePictureKeyById)
+            .RequireAuthorization(KeycloakConstants.Policies.AdminOnly);
         
         group.MapGet("fetch-picture-url/{key}", GetFetchPresignedUrl).RequireAuthorization();
         group.MapGet("upload-picture-url", GetUploadPresignedUrl).RequireAuthorization();
@@ -53,6 +59,7 @@ public static class UserEndpoints
         meGroup.MapPut(string.Empty, UpdateCurrent);
         meGroup.MapPut("address", UpdateCurrentAddress);
         meGroup.MapDelete(string.Empty, DeleteCurrent);
+        meGroup.MapPut(profilePictureKeySpecifier, UpdateCurrentProfilePictureKey);
     }
 
     public static async Task<Ok<PageDto<UserReadDto>>> Get(
@@ -169,5 +176,23 @@ public static class UserEndpoints
         var response = await sender.Send(command, cancellationToken);
 
         return TypedResults.Ok(response);
+    }
+
+    public static async Task<NoContent> UpdateCurrentProfilePictureKey(
+        [FromServices] ISender sender,
+        [FromBody] UpdateCurrentProfilePictureKeyCommand command,
+        CancellationToken cancellationToken)
+    {
+        await sender.Send(command, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    public static async Task<NoContent> UpdateProfilePictureKeyById(
+        [FromServices] ISender sender,
+        [FromBody] UpdateProfilePictureKeyByIdCommand command,
+        CancellationToken cancellationToken)
+    {
+        await sender.Send(command, cancellationToken);
+        return TypedResults.NoContent();
     }
 }

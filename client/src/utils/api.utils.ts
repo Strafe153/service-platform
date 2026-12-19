@@ -1,4 +1,4 @@
-import { getToken } from "../services/authService";
+import { getToken } from "../services/auth.service";
 
 type ErrorResponse = {
   errors: {

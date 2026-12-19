@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useParams, type Params } from "react-router";
-import { isAuthenticated, login } from "../../services/authService";
+import { isAuthenticated, login } from "../../services/auth.service";
 import { useEffect } from "react";
 
 type ProtectedRouteProps = {

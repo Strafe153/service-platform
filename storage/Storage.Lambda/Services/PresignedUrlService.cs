@@ -1,15 +1,19 @@
 using Amazon.S3;
 using Amazon.S3.Model;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Storage.Lambda.Configurations;
 
-namespace Storage.Lambda;
+namespace Storage.Lambda.Services;
 
 public sealed class PresignedUrlService
 {
     private readonly IAmazonS3 _s3;
     private readonly PresignedUrlConfiguration _config;
 
-    public PresignedUrlService(IAmazonS3 s3, IOptions<PresignedUrlConfiguration> options)
+    public PresignedUrlService(
+        [FromKeyedServices(StorageConfiguration.Public)] IAmazonS3 s3,
+        IOptions<PresignedUrlConfiguration> options)
     {
         _s3 = s3;
         _config = options.Value;
@@ -52,16 +56,4 @@ public sealed class PresignedUrlService
         
         return request;
     }
-}
-
-public sealed record StorageConfiguration
-{
-    public required string Url { get; init; }
-    public required string Region { get; init; }
-}
-
-public sealed record PresignedUrlConfiguration
-{
-    public required int Duration { get; set; }
-    public required bool UseHttps { get; set; }
 }

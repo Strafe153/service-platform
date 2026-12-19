@@ -5,7 +5,7 @@ import { Header, Footer, Sidebar } from "./components/layout";
 import AppRoutes from "./routes/AppRoutes";
 import theme from "./styles/theme";
 import "./i18n/i18n";
-import { isAdmin } from "./services/authService";
+import { isAdmin } from "./services/auth.service";
 import type { MenuItem } from "./types/layout.types";
 import Alert from "./components/common/Alert";
 

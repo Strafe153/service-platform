@@ -5,7 +5,9 @@ using System.Text.Json;
 using Users.Application.Commands.Create;
 using Users.Application.Commands.Update;
 using Users.Application.Commands.UpdateAddress;
-using Users.Application.Models;
+using Users.Application.Commands.UpdateProfilePictureKey.ById;
+using Users.Application.Commands.UpdateProfilePictureKey.Current;
+using Users.Application.Models.Storage;
 using Users.Application.Queries.Dto;
 using Users.Domain.Aggregates.User;
 using Xunit;
@@ -16,6 +18,7 @@ public class UserTests(UsersWebApplicationFactory factory)
     : IClassFixture<UsersWebApplicationFactory>, IDisposable
 {
     private const string MeEndpoint = "users/me";
+    private const string ProfilePictureKeySpecifier = "profile-picture-key";
 
     private readonly HttpClient _configClient = new();
 
@@ -40,7 +43,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetTestUserAccessToken();
+        var token = await GetTestUserAccessToken();
         SetBearerToken(client, token);
         
         // Act
@@ -57,7 +60,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
         
         // Act
@@ -86,13 +89,13 @@ public class UserTests(UsersWebApplicationFactory factory)
     }
 
     [Fact]
-    public async Task GetById_Should_ReturnForbidden_WhenUserIsDifferent()
+    public async Task GetById_Should_ReturnForbidden_WhenUserIsNotAdmin()
     {
         // Arrange
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetTestUserAccessToken();
+        var token = await GetTestUserAccessToken();
         SetBearerToken(client, token);
         
         // Act
@@ -110,7 +113,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
         
         // Act
@@ -131,7 +134,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
         
         // Act
@@ -221,7 +224,7 @@ public class UserTests(UsersWebApplicationFactory factory)
             "0992384795",
             new DateOnly(1987, 2, 3));
 
-        var token =  await GetTestUserAccessToken();
+        var token = await GetTestUserAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -245,7 +248,7 @@ public class UserTests(UsersWebApplicationFactory factory)
             "0992384795",
             new DateOnly(1987, 2, 3));
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -269,7 +272,7 @@ public class UserTests(UsersWebApplicationFactory factory)
             "0992384795",
             new DateOnly(1987, 2, 3));
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -335,7 +338,7 @@ public class UserTests(UsersWebApplicationFactory factory)
             "76000",
             "Nezalezhnosti Street");
 
-        var token =  await GetTestUserAccessToken();
+        var token = await GetTestUserAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -360,7 +363,7 @@ public class UserTests(UsersWebApplicationFactory factory)
             "76000",
             "Nezalezhnosti Street");
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -385,7 +388,7 @@ public class UserTests(UsersWebApplicationFactory factory)
             "76000",
             "Nezalezhnosti Street");
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -418,7 +421,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetTestUserAccessToken();
+        var token = await GetTestUserAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -436,7 +439,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -454,7 +457,7 @@ public class UserTests(UsersWebApplicationFactory factory)
         var client = factory.CreateClient();
         CancellationTokenSource tokenSrc = new();
 
-        var token =  await GetAdminAccessToken();
+        var token = await GetAdminAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -532,7 +535,7 @@ public class UserTests(UsersWebApplicationFactory factory)
             "0992384795",
             new DateOnly(1987, 2, 3));
 
-        var token =  await GetJokerAccessToken();
+        var token = await GetJokerAccessToken();
         SetBearerToken(client, token);
 
         // Act
@@ -704,157 +707,266 @@ public class UserTests(UsersWebApplicationFactory factory)
         Assert.NotEmpty(dto.Url);
     }
 
-    public static IEnumerable<object[]> GetInvalidCreateUserData() =>
+    [Fact]
+    public async Task UpdateProfilePictureKeyById_Should_ReturnNoContent_WhenUserIsAdmin()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        UpdateProfilePictureKeyByIdCommand command = new(
+            UsersWebApplicationFactory.JokerId,
+            GenerateProfilePictureKey());
+
+        var token = await GetAdminAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = $"users/{ProfilePictureKeySpecifier}";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateProfilePictureKeyById_Should_ReturnNotFound_WhenUserDoesNotExist()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        UpdateProfilePictureKeyByIdCommand command = new(
+            Guid.CreateVersion7(),
+            GenerateProfilePictureKey());
+
+        var token = await GetAdminAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = $"users/{ProfilePictureKeySpecifier}";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(UpdateProfilePictureKeyByIdData))]
+    public async Task UpdateProfilePictureKeyById_Should_ReturnBadRequest_WhenDtoIsInvalid(
+        UpdateProfilePictureKeyByIdCommand command)
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        var token = await GetAdminAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = $"users/{ProfilePictureKeySpecifier}";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateCurrentProfilePictureKey_Should_ReturnUnauthorized_WhenTokenIsNotProvided()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        UpdateCurrentProfilePictureKeyCommand command = new(GenerateProfilePictureKey());
+
+        // Act
+        var url = $"{MeEndpoint}/{ProfilePictureKeySpecifier}";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateCurrentProfilePictureKey_Should_ReturnNoContent_WhenTokenIsProvided()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        UpdateProfilePictureKeyByIdCommand command = new(
+            UsersWebApplicationFactory.JokerId,
+            GenerateProfilePictureKey());
+
+        var token = await GetCrowAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = $"{MeEndpoint}/{ProfilePictureKeySpecifier}";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(UpdateCurrentProfilePictureKeyData))]
+    public async Task UpdateCurrentProfilePictureKey_Should_ReturnBadRequest_WhenDtoIsInvalid(
+        UpdateCurrentProfilePictureKeyCommand command)
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        CancellationTokenSource tokenSrc = new();
+
+        var token = await GetCrowAccessToken();
+        SetBearerToken(client, token);
+
+        // Act
+        var url = $"{MeEndpoint}/{ProfilePictureKeySpecifier}";
+        var response = await client.PutAsJsonAsync(url, command, tokenSrc.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private static string GenerateProfilePictureKey() => $"{Guid.CreateVersion7():N}";
+
+    public static IEnumerable<TheoryDataRow<CreateUserCommand>> GetInvalidCreateUserData() =>
     [
-        [
-            new CreateUserCommand(
-                "skull",
-                "Ryuji",
-                "Sakamoto",
-                "0672384292",
-                new DateOnly(2000, 8, 02),
-                "phantoms",
-                new("Japan", "Tokyo", "Harajuku", "150-0001"))
-        ],
-        [
-            new CreateUserCommand(
-                "skull@phantoms.org",
-                string.Empty,
-                "Sakamoto",
-                "0672384292",
-                new DateOnly(2000, 8, 02),
-                "phantoms",
-                new("Japan", "Tokyo", "Harajuku", "150-0001"))
-        ],
-        [
-            new CreateUserCommand(
-                "skull@phantoms.org",
-                "Ryuji",
-                string.Empty,
-                "0672384292",
-                new DateOnly(2000, 8, 02),
-                "phantoms",
-                new("Japan", "Tokyo", "Harajuku", "150-0001"))
-        ],
-        [
-            new CreateUserCommand(
-                "skull@phantoms.org",
-                "Ryuji",
-                "Sakamoto",
-                "01234567890123456789",
-                new DateOnly(2000, 8, 02),
-                "phantoms",
-                new("Japan", "Tokyo", "Harajuku", "150-0001"))
-        ],
-        [
-            new CreateUserCommand(
-                "skull@phantoms.org",
-                "Ryuji",
-                "Sakamoto",
-                "01234567890123456789",
-                new DateOnly(2000, 8, 02),
-                "0672384292",
-                new(string.Empty, "Tokyo", "Harajuku", "150-0001"))
-        ],
-        [
-            new CreateUserCommand(
-                "skull@phantoms.org",
-                "Ryuji",
-                "Sakamoto",
-                "01234567890123456789",
-                new DateOnly(2000, 8, 02),
-                "0672384292",
-                new("Japan", string.Empty, "Harajuku", "150-0001"))
-        ],
-        [
-            new CreateUserCommand(
-                "skull@phantoms.org",
-                "Ryuji",
-                "Sakamoto",
-                "01234567890123456789",
-                new DateOnly(2000, 8, 02),
-                "0672384292",
-                new("Japan", "Tokyo", string.Empty, "150-0001"))
-        ],
-        [
-            new CreateUserCommand(
-                "skull@phantoms.org",
-                "Ryuji",
-                "Sakamoto",
-                "01234567890123456789",
-                new DateOnly(2000, 8, 02),
-                "0672384292",
-                new("Japan", "Tokyo", "Harajuku", string.Empty))
-        ]
+        new CreateUserCommand(
+            "skull",
+            "Ryuji",
+            "Sakamoto",
+            "0672384292",
+            new DateOnly(2000, 8, 02),
+            "phantoms",
+            new("Japan", "Tokyo", "Harajuku", "150-0001")),
+        new CreateUserCommand(
+            "skull@phantoms.org",
+            string.Empty,
+            "Sakamoto",
+            "0672384292",
+            new DateOnly(2000, 8, 02),
+            "phantoms",
+            new("Japan", "Tokyo", "Harajuku", "150-0001")),
+        new CreateUserCommand(
+            "skull@phantoms.org",
+            "Ryuji",
+            string.Empty,
+            "0672384292",
+            new DateOnly(2000, 8, 02),
+            "phantoms",
+            new("Japan", "Tokyo", "Harajuku", "150-0001")),
+        new CreateUserCommand(
+            "skull@phantoms.org",
+            "Ryuji",
+            "Sakamoto",
+            "01234567890123456789",
+            new DateOnly(2000, 8, 02),
+            "phantoms",
+            new("Japan", "Tokyo", "Harajuku", "150-0001")),
+        new CreateUserCommand(
+            "skull@phantoms.org",
+            "Ryuji",
+            "Sakamoto",
+            "01234567890123456789",
+            new DateOnly(2000, 8, 02),
+            "0672384292",
+            new(string.Empty, "Tokyo", "Harajuku", "150-0001")),
+        new CreateUserCommand(
+            "skull@phantoms.org",
+            "Ryuji",
+            "Sakamoto",
+            "01234567890123456789",
+            new DateOnly(2000, 8, 02),
+            "0672384292",
+            new("Japan", string.Empty, "Harajuku", "150-0001")),
+        new CreateUserCommand(
+            "skull@phantoms.org",
+            "Ryuji",
+            "Sakamoto",
+            "01234567890123456789",
+            new DateOnly(2000, 8, 02),
+            "0672384292",
+            new("Japan", "Tokyo", string.Empty, "150-0001")),
+        new CreateUserCommand(
+            "skull@phantoms.org",
+            "Ryuji",
+            "Sakamoto",
+            "01234567890123456789",
+            new DateOnly(2000, 8, 02),
+            "0672384292",
+            new("Japan", "Tokyo", "Harajuku", string.Empty)),
     ];
     
-    public static IEnumerable<object[]> GetInvalidUpdateUserData() =>
+    public static IEnumerable<TheoryDataRow<UpdateUserCommand>> GetInvalidUpdateUserData() =>
     [
-        [
-            new UpdateUserCommand(
-                string.Empty,
-                "Sakamoto",
-                "0672384292",
-                new DateOnly(2000, 8, 02))
-        ],
-        [
-            new UpdateUserCommand(
-                "Ryuji",
-                string.Empty,
-                "0672384292",
-                new DateOnly(2000, 8, 02))
-        ],
-        [
-            new UpdateUserCommand(
-                "Ryuji",
-                "Sakamoto",
-                string.Empty,
-                new DateOnly(2000, 8, 02))
-        ]
+        new UpdateUserCommand(
+            string.Empty,
+            "Sakamoto",
+            "0672384292",
+            new DateOnly(2000, 8, 02)),
+        new UpdateUserCommand(
+            "Ryuji",
+            string.Empty,
+            "0672384292",
+            new DateOnly(2000, 8, 02)),
+        new UpdateUserCommand(
+            "Ryuji",
+            "Sakamoto",
+            string.Empty,
+            new DateOnly(2000, 8, 02)),
     ];
 
-    public static IEnumerable<object[]> GetInvalidUpdateAddressData() =>
+    public static IEnumerable<TheoryDataRow<UpdateAddressCommand>> GetInvalidUpdateAddressData() =>
     [
-        [
-            new UpdateAddressCommand(
-                string.Empty,
-                "Ivano-Frankivsk Oblast",
-                "Ivano-Frankivsk",
-                "76000",
-                "Nezalezhnosti Street")
-        ],
-        [
-            new UpdateAddressCommand(
-                "Ukraine",
-                string.Empty,
-                "Ivano-Frankivsk",
-                "76000",
-                "Nezalezhnosti Street")
-        ],
-        [
-            new UpdateAddressCommand(
-                "Ukraine",
-                "Ivano-Frankivsk Oblast",
-                string.Empty,
-                "76000",
-                "Nezalezhnosti Street")
-        ],
-        [
-            new UpdateAddressCommand(
-                "Ukraine",
-                "Ivano-Frankivsk Oblast",
-                "Ivano-Frankivsk",
-                string.Empty,
-                "Nezalezhnosti Street")
-        ],
-        [
-            new UpdateAddressCommand(
-                "Ukraine",
-                "Ivano-Frankivsk Oblast",
-                "Ivano-Frankivsk",
-                "76000",
-                string.Empty)
-        ],
+        new UpdateAddressCommand(
+            string.Empty,
+            "Ivano-Frankivsk Oblast",
+            "Ivano-Frankivsk",
+            "76000",
+            "Nezalezhnosti Street"),
+        new UpdateAddressCommand(
+            "Ukraine",
+            string.Empty,
+            "Ivano-Frankivsk",
+            "76000",
+            "Nezalezhnosti Street"),
+        new UpdateAddressCommand(
+            "Ukraine",
+            "Ivano-Frankivsk Oblast",
+            string.Empty,
+            "76000",
+            "Nezalezhnosti Street"),
+        new UpdateAddressCommand(
+            "Ukraine",
+            "Ivano-Frankivsk Oblast",
+            "Ivano-Frankivsk",
+            string.Empty,
+            "Nezalezhnosti Street"),
+        new UpdateAddressCommand(
+            "Ukraine",
+            "Ivano-Frankivsk Oblast",
+            "Ivano-Frankivsk",
+            "76000",
+            string.Empty),
+    ];
+
+    public static IEnumerable<TheoryDataRow<UpdateProfilePictureKeyByIdCommand>> UpdateProfilePictureKeyByIdData() =>
+    [
+        new UpdateProfilePictureKeyByIdCommand(
+            UsersWebApplicationFactory.JokerId,
+            string.Empty),
+        new UpdateProfilePictureKeyByIdCommand(
+            UsersWebApplicationFactory.JokerId, 
+            $"{GenerateProfilePictureKey()}q"),
+    ];
+
+    public static IEnumerable<TheoryDataRow<UpdateCurrentProfilePictureKeyCommand>> UpdateCurrentProfilePictureKeyData() =>
+    [
+        new UpdateCurrentProfilePictureKeyCommand(string.Empty),
+        new UpdateCurrentProfilePictureKeyCommand($"{GenerateProfilePictureKey()}q"),
     ];
 
     public void Dispose() => _configClient.Dispose();

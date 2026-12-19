@@ -12,6 +12,7 @@ namespace Users.Application.Commands.Delete;
 public abstract class DeleteUserHandler
 {
     private readonly IUserService _authService;
+    private readonly IDeleteProfilePictureMessageService _deleteProfilePictureMessageService;
     private readonly IMessagePublisher _messagePublisher;
     private readonly ILogger _logger;
 
@@ -20,11 +21,13 @@ public abstract class DeleteUserHandler
     public DeleteUserHandler(
         IUsersRepository usersRepository,
         IUserService userService,
+        IDeleteProfilePictureMessageService deleteProfilePictureMessageService,
         IMessagePublisher messagePublisher,
         ILogger logger)
     {
         _usersRepository = usersRepository;
         _authService = userService;
+        _deleteProfilePictureMessageService = deleteProfilePictureMessageService;
         _messagePublisher = messagePublisher;
         _logger = logger;
     }
@@ -36,8 +39,13 @@ public abstract class DeleteUserHandler
         try
         {
             _usersRepository.Delete(user);
+            _deleteProfilePictureMessageService.Add(user.ProfilePictureKey);
+
             await _usersRepository.SaveChangesAsync(cancellationToken);
             
+            // Ideally the two calls below should be committed as part of a transaction
+            // to avoid potential inconsisencies, where the DB entry might get removed,
+            // but Keycloak still contains the user account. Same goes for event publishing
             await _authService.DeleteUserAsync(user.AuthProviderId, cancellationToken);
             await PublishUserDeletedEventAsync(user, cancellationToken);
 

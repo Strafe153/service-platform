@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getUsers } from "../../services/usersService";
+import { getUsers } from "../../services/users.service";
 import { type GridColDef } from "@mui/x-data-grid";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -9,12 +9,13 @@ import type { UserReadDto } from "../../types/user.types";
 import type { Page } from "../../types/common.types";
 import DataTable from "../../components/common/DataTable";
 import usePaginationModel from "../../hooks/usePaginationModel";
+import { usersKey } from "../../configuration/queryKeys";
 
 export default function Users() {
   const [paginationModel, setPaginationModel] = usePaginationModel();
 
   const { data: users, isError, error } = useQuery<Page<UserReadDto>>({
-    queryKey: ["users", paginationModel.page, paginationModel.pageSize],
+    queryKey: [usersKey, paginationModel.page, paginationModel.pageSize],
     queryFn: () => getUsers({
       pageSize: paginationModel.pageSize,
       pageNumber: paginationModel.page + 1,

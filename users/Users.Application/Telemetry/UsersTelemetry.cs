@@ -31,4 +31,10 @@ public static class UsersTelemetry
 
     public static Counter<int> UserAddressUpdateFailures { get; } =
         Meter.CreateCounter<int>("users.address.update.failures");
+
+    public static Counter<int> UserProfilePictureKeyUpdated { get; } =
+        Meter.CreateCounter<int>("users.profile-picture-key.updated");
+
+    public static Counter<int> UserProfilePictureKeyUpdateFailures { get; } =
+        Meter.CreateCounter<int>("users.profile-picture-key.update.failures");
 }

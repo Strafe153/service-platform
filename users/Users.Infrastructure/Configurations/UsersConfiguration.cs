@@ -32,6 +32,8 @@ public class UsersConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(36)
             .IsRequired();
 
+        builder.Property(b => b.ProfilePictureKey).HasMaxLength(User.ProfilePictureKeyLength);
+
         builder.OwnsOne(
             b => b.Address,
             o =>

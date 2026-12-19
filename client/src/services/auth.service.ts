@@ -1,11 +1,12 @@
 import Keycloak from "keycloak-js";
+import { baseUrl, keycloakClientId, keycloakMinTokenValidity, keycloakRealm, keycloakUrl } from "../configuration/configs";
 
 const userResource = "user";
 
 const keycloak = new Keycloak({
-  url: import.meta.env.VITE_KEYCLOAK_URL,
-  realm: import.meta.env.VITE_KEYCLOAK_REALM,
-  clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,
+  url: keycloakUrl,
+  realm: keycloakRealm,
+  clientId: keycloakClientId,
 });
 
 export async function initKeycloak(): Promise<void> {
@@ -18,7 +19,7 @@ export async function initKeycloak(): Promise<void> {
 
 export function login(): Promise<void> {
   return keycloak.login({
-    redirectUri: import.meta.env.VITE_BASE_URL,
+    redirectUri: baseUrl,
   });
 }
 
@@ -27,7 +28,7 @@ export function logOut(): Promise<void> {
 }
 
 export async function getToken(): Promise<string | undefined> {
-  await keycloak.updateToken(import.meta.env.VITE_KEYCLOAK_MIN_TOKEN_VALIDITY);
+  await keycloak.updateToken(keycloakMinTokenValidity);
   return keycloak.token;
 }
 

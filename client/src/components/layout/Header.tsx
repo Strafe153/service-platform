@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { AppBar, Box, Button, IconButton, ToggleButton, ToggleButtonGroup, Toolbar, Typography  } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import Row from "../common/Row";
-import { isAuthenticated, login, logOut } from "../../services/authService";
-import { getLanguage, storeLanguage } from "../../services/i18nStorageService";
+import { isAuthenticated, login, logOut } from "../../services/auth.service";
+import { getLanguage, storeLanguage } from "../../services/i18nStorage.service";
 import { Languages } from "../../i18n/language";
 import type { ParameterlessAction } from "../../types/common.types";
 

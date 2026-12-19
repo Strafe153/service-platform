@@ -10,9 +10,10 @@ import { useParams } from "react-router";
 import type { Guid, ParameterlessAction } from "../../types/common.types";
 import { isGuid } from "../../utils/common.utils";
 import ErrorMessage from "../../components/common/ErrorMessage";
-import { getSubId } from "../../services/authService";
+import { getSubId } from "../../services/auth.service";
 import useValidation from "../../hooks/useValidation";
 import useAlertStore from "../../store/alertStore";
+import { usersKey } from "../../configuration/queryKeys";
 
 type EditUserProps = {
   user: UserReadDto | undefined;
@@ -44,7 +45,7 @@ export default function EditUser({
     mutationFn: () => updateUserFn(params.id as Guid, updateDto),
     onSuccess: () => {
       const subKey = params.id || getSubId();
-      queryClient.invalidateQueries({ queryKey: ["users", subKey] });
+      queryClient.invalidateQueries({ queryKey: [usersKey, subKey] });
 
       setViewMode();
     },

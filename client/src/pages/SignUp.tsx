@@ -2,14 +2,15 @@ import { useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, Button, TextField } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { registerUser } from "../services/usersService";
+import { registerUser } from "../services/users.service";
 import { defaultUserRegisterModel, validateuserRegisterModel } from "../utils/user.utils";
-import { login } from "../services/authService";
+import { login } from "../services/auth.service";
 import Row from "../components/common/Row";
 import type { AddressDto, UserRegisterDto } from "../types/user.types";
 import CenteredBox from "../components/common/CenteredBox";
 import useValidation from "../hooks/useValidation";
 import useAlertStore from "../store/alertStore";
+import { usersKey } from "../configuration/queryKeys";
 
 type UserRegisterForm = (Omit<UserRegisterDto, "address"> & AddressDto);
 
@@ -25,7 +26,7 @@ export default function SignUp() {
   const { mutate, isPending } = useMutation({
     mutationFn: registerUser,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: [usersKey] });
       login();
     },
     onError: (e) => setAlertError(e.message),

@@ -4,7 +4,7 @@ import SignUp from "../pages/SignUp";
 import Users from "../pages/Users/Users";
 import Forbidden from "../pages/Forbidden";
 import ProtectedRoute from "../components/common/ProtectedRoute";
-import { isAdmin } from "../services/authService";
+import { isAdmin } from "../services/auth.service";
 import UserProfile from "../pages/Users/UserProfile";
 import CurrentUserProfile from "../pages/Users/CurrentUserProfile";
 

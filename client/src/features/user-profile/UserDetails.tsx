@@ -3,18 +3,17 @@ import ErrorMessage from "../../components/common/ErrorMessage";
 import EditUser from "./EditUser";
 import UserView from "./UserView";
 import type { UpdateUserFn, UserReadDto } from "../../types/user.types";
+import type { ErrorProps } from "../../types/common.types";
 
 type UserDetailsProps = {
-  user: UserReadDto | undefined;
-  checkId: boolean;
-  isError: boolean;
-  error: Error | null;
+  user: UserReadDto;
+  isCurrentUser: boolean;
   updateUserFn: UpdateUserFn;
-};
+} & ErrorProps;
 
 export default function UserDetails({
   user,
-  checkId,
+  isCurrentUser,
   isError,
   error,
   updateUserFn
@@ -22,7 +21,7 @@ export default function UserDetails({
   const [isEdit, setIsEdit] = useState<boolean>(false);
 
   if (isError) {
-    return <ErrorMessage value={error!.message} />;
+    return <ErrorMessage value={error.message} />;
   }
 
   const userView = !isEdit
@@ -31,13 +30,13 @@ export default function UserDetails({
         user={user}
         isError={isError}
         error={error}
-        checkId={checkId}
+        isCurrentUser={isCurrentUser}
         setEditMode={() => setIsEdit(true)}
       />
     ) : (
       <EditUser
         user={user}
-        checkId={checkId}
+        checkId={isCurrentUser}
         updateUserFn={updateUserFn}
         setViewMode={() => setIsEdit(false)}
       />

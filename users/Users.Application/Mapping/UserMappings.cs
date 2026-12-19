@@ -24,7 +24,8 @@ public static class UserExtensions
             user.LastName,
             user.PhoneNumber,
             user.BirthDate,
-            address);
+            address,
+            user.ProfilePictureKey);
 
         return dto;
     }
