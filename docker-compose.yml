@@ -20,19 +20,6 @@ services:
       - KeycloakAdmin__auth-server-url=http://keycloak:8080/
       - Storage__Url=http://floci:5147
       - OpenTelemetry__Endpoint=http://otel-collector:4317
-    
-  sql_server:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: users_db
-    environment:
-      - ACCEPT_EULA=Y
-      - MSSQL_PID=Developer
-      - MSSQL_SA_PASSWORD=${USERS_PASS}
-    ports:
-      - 1433:1433
-    restart: always
-    volumes:
-      - sql_server_data:/var/opt/mssql
 
   rabbit_mq:
     image: docker.io/library/rabbitmq:4.2.0-management
@@ -137,6 +124,7 @@ services:
     image: docker.io/floci/floci:latest
     ports:
       - 4566:4566
+      - 7001-7099:7001-7099
     environment:
       FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: floci-net
       FLOCI_HOSTNAME: floci

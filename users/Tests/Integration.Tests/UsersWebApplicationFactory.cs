@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.Floci;
 using Testcontainers.Keycloak;
-using Testcontainers.MsSql;
+using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Users.Infrastructure;
 using Xunit;
@@ -28,8 +28,8 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
     private const string RabbitMqPassword = "mqpass";
     private const string FlociName = "floci-integration";
 
-    private static readonly MsSqlContainer _msSqlContainer =
-        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    private static readonly PostgreSqlContainer _postgresContainer =
+        new PostgreSqlBuilder("docker.io/postgres:16").Build();
 
     private static readonly RabbitMqContainer _rabbitMqcontainer = new RabbitMqBuilder(
         "docker.io/library/rabbitmq:4.2.0-management")
@@ -81,7 +81,7 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
     public async ValueTask InitializeAsync()
     {
         await Task.WhenAll(
-            _msSqlContainer.StartAsync(),
+            _postgresContainer.StartAsync(),
             _rabbitMqcontainer.StartAsync(),
             _keycloakContainer.StartAsync(),
             _flociContainer.StartAsync(),
@@ -106,7 +106,7 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
     public override async ValueTask DisposeAsync()
     {
         await Task.WhenAll(
-            _msSqlContainer.StopAsync(),
+            _postgresContainer.StopAsync(),
             _rabbitMqcontainer.StopAsync(),
             _keycloakContainer.StopAsync(),
             _flociContainer.StartAsync(),
@@ -119,11 +119,11 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
     {
         builder.ConfigureTestServices(options =>
         {
-            var connectionString = _msSqlContainer.GetConnectionString();
+            var connectionString = _postgresContainer.GetConnectionString();
 
             options
                 .RemoveAll(typeof(DbContextOptions<DatabaseContext>))
-                .AddDbContext<DatabaseContext>(b => b.UseSqlServer(connectionString));
+                .AddDbContext<DatabaseContext>(b => b.UseNpgsql(connectionString));
         });
 
         builder.ConfigureAppConfiguration((ctx, b) =>
@@ -162,15 +162,15 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
 
 #pragma warning disable EF1002
         await context.Database.ExecuteSqlRawAsync($"""
-            INSERT INTO users
+            INSERT INTO public."Users"
             (
-                Id,
-                Email,
-                FirstName,
-                LastName,
-                PhoneNumber,
-                BirthDate,
-                AuthProviderId
+                "Id",
+                "Email",
+                "FirstName",
+                "LastName",
+                "PhoneNumber",
+                "BirthDate",
+                "AuthProviderId"
             )
             VALUES
             (
@@ -226,15 +226,15 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
                 '0959348791',
                 '2000-06-13',
                 '8adad3e2-2613-4923-80c4-5d1e9d80b39a'
-            )
+            );
 
-            INSERT INTO Addresses
+            INSERT INTO public."Addresses"
             (
-                UserId,
-                Country,
-                State,
-                City,
-                ZipCode
+                "UserId",
+                "Country",
+                "State",
+                "City",
+                "ZipCode"
             )
             VALUES
             (

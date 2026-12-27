@@ -47,9 +47,9 @@ public class UsersConfiguration : IEntityTypeConfiguration<User>
                 o.ToTable("Addresses");
             });
 
-        builder.HasIndex(b => b.AuthProviderId)
-            .HasDatabaseName("IX_Users_AuthProviderId")
-            .IsClustered(false);
+        builder
+            .HasIndex(b => b.AuthProviderId)
+            .HasDatabaseName("IX_Users_AuthProviderId");
 
         builder.ToTable("Users");
     }
