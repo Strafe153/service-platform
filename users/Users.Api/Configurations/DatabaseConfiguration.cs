@@ -8,7 +8,7 @@ public static class DatabaseConfiguration
     public static void ConfigureDatabase(this IServiceCollection services, IConfiguration configuration)
     {
         var databaseConfigSection = configuration.GetConnectionString(ConfigConstants.Database);
-        services.AddDbContext<DatabaseContext>(o => o.UseSqlServer(databaseConfigSection));
+        services.AddDbContext<DatabaseContext>(o => o.UseNpgsql(databaseConfigSection));
     }
 
     public static async Task RunDatabaseMigrations(this WebApplication app)
