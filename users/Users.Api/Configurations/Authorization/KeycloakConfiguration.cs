@@ -1,34 +1,35 @@
 using Duende.AccessTokenManagement;
 using Keycloak.AuthServices.Authentication;
 using Keycloak.AuthServices.Authorization;
-using Keycloak.AuthServices.Common;
 using Keycloak.AuthServices.Sdk;
+using Users.Api.Services;
+using KeycloakConfigConstants = Keycloak.AuthServices.Common.KeycloakConstants;
 
 namespace Users.Api.Configurations.Authorization;
 
 public static class KeycloakConfigurations
 {
-    public static void ConfigureKeycloak(this IServiceCollection services, IConfiguration configuration)
+    public static async Task ConfigureKeycloakAsync(
+        this IServiceCollection services,
+        SecretsManagerService secretsService)
     {
-        services.AddKeycloakWebApiAuthentication(configuration);
+        var options = await secretsService.GetConfigAsync<KeycloakOptions>(ConfigConstants.Keycloak);
+        
+        services.AddKeycloakWebApiAuthentication(o => o.Update(options));
 
-        var configSection = configuration.GetSection(ConfigConstants.Keycloak);
-        var options = configSection.Get<KeycloakAuthenticationOptions>()!;
+        services.Configure<KeycloakAuthenticationOptions>(o => o.Update(options));
 
-        services.Configure<KeycloakAuthenticationOptions>(configSection);
-
-        ConfigureAuthorization(services, configuration, options);
-        ConfigureClient(services, configuration);
+        ConfigureAuthorization(services, options);
+        await ConfigureClientAsync(services, secretsService);
     }
 
     private static void ConfigureAuthorization(
         IServiceCollection services,
-        IConfiguration configuration,
-        KeycloakAuthenticationOptions options)
+        KeycloakOptions options)
     {
         services
             .AddAuthorization()
-            .AddKeycloakAuthorization(configuration, ConfigConstants.Keycloak)
+            .AddKeycloakAuthorization(o => o.Update(options))
             .AddAuthorizationBuilder()
             .AddPolicy(KeycloakConstants.Policies.AdminOnly, p =>
             {
@@ -36,27 +37,37 @@ public static class KeycloakConfigurations
                 p.RequireResourceRolesForClient(options.Resource, roles);
             });
 
-        services.AddAuthorizationServer(configuration);
+        services.AddAuthorizationServer(o => o.Update(options));
     }
 
-    private static void ConfigureClient(IServiceCollection services, IConfiguration configuration)
+    private static async Task ConfigureClientAsync(IServiceCollection services, SecretsManagerService secretsService)
     {
         services.AddDistributedMemoryCache();
+    
+        var keycloakOptions = await secretsService
+            .GetConfigAsync<KeycloakAdminOptions>(ConfigConstants.KeycloakAdmin);
 
         services
             .AddClientCredentialsTokenManagement()
             .AddClient(ConfigConstants.Keycloak, client =>
             {
-                var keycloakOptions = configuration
-                    .GetKeycloakOptions<KeycloakAdminClientOptions>(ConfigConstants.KeycloakAdmin)!;
-
                 client.ClientId = ClientId.Parse(keycloakOptions.Resource);
                 client.ClientSecret = ClientSecret.Parse(keycloakOptions.Credentials.Secret);
-                client.TokenEndpoint = new Uri(keycloakOptions.KeycloakTokenEndpoint);
+
+                var tokenEndpoint = $"{keycloakOptions.AuthServerUrl}realms/{keycloakOptions.Realm}/{KeycloakConfigConstants.TokenEndpointPath }";
+                client.TokenEndpoint = new Uri(tokenEndpoint);
             });
 
         services
-            .AddKeycloakAdminHttpClient(configuration)
+            .AddKeycloakAdminHttpClient(options =>
+            {
+                options.Realm = keycloakOptions.Realm;
+                options.AuthServerUrl = keycloakOptions.AuthServerUrl;
+                options.SslRequired = keycloakOptions.SslRequired;
+                options.Resource = keycloakOptions.Resource;
+                options.VerifyTokenAudience = keycloakOptions.VerifyTokenAudience;
+                options.Credentials.Secret = keycloakOptions.Credentials.Secret;
+            })
             .AddClientCredentialsTokenHandler(ClientCredentialsClientName.Parse(ConfigConstants.Keycloak));
     }
 }

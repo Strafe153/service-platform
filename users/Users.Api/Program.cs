@@ -1,11 +1,11 @@
 using Amazon.Lambda;
+using Amazon.SecretsManager;
 using FluentValidation;
 using Users.Api;
 using Users.Api.BackgroundServices;
 using Users.Api.Configurations;
 using Users.Api.Configurations.Authorization;
 using Users.Api.Configurations.Messaging;
-using Users.Api.Configurations.OpenTelemetry;
 using Users.Api.Endpoints;
 using Users.Api.Services;
 using Users.Application;
@@ -19,14 +19,21 @@ using Users.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.ConfigureOpenTelemetry();
-
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.ConfigureDatabase(builder.Configuration);
-builder.Services.ConfigureKeycloak(builder.Configuration);
-builder.Services.ConfigureMassTransit(builder.Configuration);
+using var secretsManager = builder.Configuration
+    .GetAWSOptions()
+    .CreateServiceClient<IAmazonSecretsManager>();
+
+SecretsManagerService secretsManagerService = new(secretsManager);
+
+await builder.ConfigureOpenTelemetryAsync(secretsManagerService);
+await builder.Services.ConfigureDatabaseAsync(secretsManagerService);
+await builder.Services.ConfigureMassTransitAsync(secretsManagerService);
+await builder.Services.ConfigureKeycloakAsync(secretsManagerService);
+await builder.Services.ConfigureStorageAsync(secretsManagerService);
+
 builder.Services.ConfigureMediatR();
 
 builder.Services.AddValidatorsFromAssembly(typeof(ApplicationAssemblyReference).Assembly);
@@ -49,11 +56,6 @@ builder.Services.AddScoped<IMessagePublisher, MessagePublisher>();
 
 builder.Services.AddAWSService<IAmazonLambda>();
 
-builder.Services.AddOptions<StorageConfiguration>().Bind(
-    builder.Configuration.GetSection(ConfigConstants.Storage));
-
-builder.Services.AddSingleton<IStorageClient, StorageClient>();
-
 builder.Services.AddHostedService<DeleteProfilePictureBackgroundService>();
 
 var app = builder.Build();
@@ -70,7 +72,7 @@ app.UseExceptionHandler(_ => {});
 
 app.RegisterUserEndpoints();
 
-await app.RunDatabaseMigrations();
+await app.RunDatabaseMigrationsAsync();
 
 app.Run();
 

@@ -1,12 +1,13 @@
 using System.Net;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
+using DotNet.Testcontainers.Networks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.Floci;
@@ -24,17 +25,19 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
     private const int InternalFlociPort = 4566;
     private const int InternalStoragePort = 5147;
 
-    private const string RabbitMqUser = "mquser";
-    private const string RabbitMqPassword = "mqpass";
     private const string FlociName = "floci-integration";
+    
+    private static readonly string _socket = Environment.GetEnvironmentVariable("PODMAN_SOCKET")
+        ?? "/run/user/1000/podman/podman.sock";
 
+    // should be moved into floci as well, when lambdas are fixed
     private static readonly PostgreSqlContainer _postgresContainer =
         new PostgreSqlBuilder("docker.io/postgres:16").Build();
 
     private static readonly RabbitMqContainer _rabbitMqcontainer = new RabbitMqBuilder(
         "docker.io/library/rabbitmq:4.2.0-management")
-            .WithUsername(RabbitMqUser)
-            .WithPassword(RabbitMqPassword)
+            .WithUsername(Constants.RabbitMqUser)
+            .WithPassword(Constants.RabbitMqPassword)
             .Build();
 
     private readonly KeycloakContainer _keycloakContainer = new KeycloakBuilder("quay.io/keycloak/keycloak:26.4")
@@ -49,9 +52,20 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
                 .ForStatusCode(HttpStatusCode.OK)))
         .Build();
 
+    private static readonly INetwork _network = new NetworkBuilder().Build();
+
     private static readonly FlociContainer _flociContainer = new FlociBuilder("docker.io/floci/floci:2.6.0")
+        .WithNetwork(_network)
         .WithName(FlociName)
         .WithPortBinding(InternalFlociPort, true)
+        .WithBindMount(_socket, "/var/run/docker.sock", AccessMode.ReadWrite)
+        .WithCreateParameterModifier(p =>
+        {
+            // In rootless Podman maps to current user
+            p.User = "root";
+            // Disable SELinux for the contianer
+            p.HostConfig?.SecurityOpt = ["label=disable"];
+        })
         .Build();
 
     private static readonly IFutureDockerImage _storageImage = new ImageFromDockerfileBuilder()
@@ -61,6 +75,8 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
         .Build();
 
     private static IContainer _storageContainer = default!;
+
+    private FlociSeeder _flociSeeder = default!;
 
     public static Guid AdminId => Guid.Parse("01b940e9-4cb8-4035-97d8-59ceb16a4338");
     public static Guid TestId => Guid.Parse("7e5054cb-1609-4979-a40d-c0db5cffa938");
@@ -78,8 +94,12 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
         }
     }
 
+    public string StorageUrl { get; } =  $"http://{FlociName}:{InternalFlociPort}";
+
     public async ValueTask InitializeAsync()
     {
+        await _network.CreateAsync();
+
         await Task.WhenAll(
             _postgresContainer.StartAsync(),
             _rabbitMqcontainer.StartAsync(),
@@ -87,36 +107,46 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
             _flociContainer.StartAsync(),
             _storageImage.CreateAsync());
 
-        var flociPort = _flociContainer.GetMappedPublicPort();
-
         _storageContainer = new ContainerBuilder(_storageImage)
+            .WithNetwork(_network)
             .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
             .WithEnvironment("ASPNETCORE_HTTP_PORTS", InternalStoragePort.ToString())
-            .WithEnvironment("Storage__Url", $"http://{FlociName}:{flociPort}")
-            .WithEnvironment("AWS_ACCESS_KEY_ID", "test")
-            .WithEnvironment("AWS_SECRET_ACCESS_KEY", "test")
+            .WithEnvironment(Constants.StorageUrlName, StorageUrl)
+            .WithEnvironment(Constants.AwsAccessKeyName, Constants.AwsAccessKey)
+            .WithEnvironment(Constants.AwsSecretKeyName, Constants.AwsSecretkey)
+            .WithEnvironment(Constants.AwsRegionName, Constants.AwsRegion)
             .WithPortBinding(InternalStoragePort, true)
             .Build();
 
         await _storageContainer.StartAsync();
 
+        await SeedFlociAsync();
         await SeedDataAsync();
     }
 
     public override async ValueTask DisposeAsync()
     {
+        await _flociSeeder.DeleteLambdaAsync();
+
+        await _storageContainer.StopAsync();
+        await _flociContainer.StopAsync();
+
         await Task.WhenAll(
             _postgresContainer.StopAsync(),
             _rabbitMqcontainer.StopAsync(),
-            _keycloakContainer.StopAsync(),
-            _flociContainer.StartAsync(),
-            _storageContainer.StopAsync());
+            _keycloakContainer.StopAsync());
 
         await _storageImage.DeleteAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        var flociPort = _flociContainer.GetMappedPublicPort(InternalFlociPort);
+
+        builder.UseSetting("AWS:ServiceURL", $"http://localhost:{flociPort}");
+        builder.UseSetting("AWS:AuthenticationRegion", Constants.AwsRegion);
+        builder.UseSetting("AWS:UseHttp", "true");
+
         builder.ConfigureTestServices(options =>
         {
             var connectionString = _postgresContainer.GetConnectionString();
@@ -125,30 +155,23 @@ public class UsersWebApplicationFactory : WebApplicationFactory<Program>, IAsync
                 .RemoveAll(typeof(DbContextOptions<DatabaseContext>))
                 .AddDbContext<DatabaseContext>(b => b.UseNpgsql(connectionString));
         });
+    }
 
-        builder.ConfigureAppConfiguration((ctx, b) =>
+    private async Task SeedFlociAsync()
+    {
+        FlociSeederOptions configOptions = new()
         {
-            var rabbitMqPort = _rabbitMqcontainer.GetMappedPublicPort().ToString();
+            DbConnectionString = _postgresContainer.GetConnectionString(),
+            FlociPort = _flociContainer.GetMappedPublicPort(InternalFlociPort),
+            RabbitMqPort = _rabbitMqcontainer.GetMappedPublicPort(),
+            StoragePort = _storageContainer.GetMappedPublicPort(InternalStoragePort),
+            KeycloakPort = _keycloakContainer.GetMappedPublicPort(InternalKeycloakPort),
+        };
 
-            var keycloakPort = _keycloakContainer.GetMappedPublicPort(InternalKeycloakPort);
-            var keycloakAddress = $"http://localhost:{keycloakPort}/";
+        _flociSeeder = new(configOptions);
 
-            var storagePort = _storageContainer.GetMappedPublicPort(InternalStoragePort).ToString();
-            var storageUrl = $"http://localhost:{storagePort}";
-
-            var appsettingsConfigs = GetRootFilePath("appsettings.json");
-            b.AddJsonFile(appsettingsConfigs);
-
-            Dictionary<string, string?> configs = new()
-            {
-                ["RabbitMq:Port"] = rabbitMqPort,
-                ["Keycloak:auth-server-url"] = keycloakAddress,
-                ["KeycloakAdmin:auth-server-url"] = keycloakAddress,
-                ["Storage:Url"] = storageUrl,
-            };
-
-            b.AddInMemoryCollection(configs);
-        });
+        await _flociSeeder.SeedAsync();
+        await _flociSeeder.DeployLambdaAsync(StorageUrl);
     }
 
     private async Task SeedDataAsync()

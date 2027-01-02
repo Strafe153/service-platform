@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AWSSDK.SecretsManager" Version="[4.1.0]" />
     <PackageReference Include="Duende.AccessTokenManagement" Version="[4.0.1]" />
     <PackageReference Include="Keycloak.AuthServices.Authentication" Version="[2.7.0]" />
     <PackageReference Include="Keycloak.AuthServices.Authorization" Version="[2.7.0]" />

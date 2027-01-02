@@ -2,11 +2,11 @@ namespace Users.Api.Configurations.Messaging;
 
 public sealed class RabbitMqOptions
 {
-    public string Host { get; set; } = default!;
+    public required string Host { get; set; }
 
     public ushort Port { get; set; }
 
-    public string Username { get; set; } = default!;
+    public required string Username { get; set; }
 
-    public string Password { get; set; } = default!;
+    public required string Password { get; set; }
 }

@@ -2,6 +2,15 @@
   "version": 1,
   "dependencies": {
     "net10.0": {
+      "AWSSDK.SecretsManager": {
+        "type": "Direct",
+        "requested": "[4.1.0, 4.1.0]",
+        "resolved": "4.1.0",
+        "contentHash": "dJ7RM3toLfp7iEITXhZUrgeombOPgLKxZfjTu3+Ic3o3Fl74iDNNkfW1erWoqyyyC/OvzY7yYNdwv01IOdH4HQ==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.0, 5.0.0)"
+        }
+      },
       "Duende.AccessTokenManagement": {
         "type": "Direct",
         "requested": "[4.0.1, 4.0.1]",
