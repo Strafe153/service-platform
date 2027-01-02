@@ -3,15 +3,18 @@ using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Users.Api.Services;
 using Users.Application.Telemetry;
 
-namespace Users.Api.Configurations.OpenTelemetry;
+namespace Users.Api.Configurations;
 
 public static class OpenTelemetryConfiguration
 {
-    public static void ConfigureOpenTelemetry(this WebApplicationBuilder builder)
+    public static async Task ConfigureOpenTelemetryAsync(
+        this WebApplicationBuilder builder,
+        SecretsManagerService secretsService)
     {
-        var options = builder.Configuration.GetSection(ConfigConstants.OpenTelemetry).Get<OpenTelemetryOptions>()!;
+        var endpoint = await secretsService.GetConfigAsync(ConfigConstants.OpenTelemetry);
         var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
 
         var resourceBuilder = ResourceBuilder.CreateDefault()
@@ -50,7 +53,7 @@ public static class OpenTelemetryConfiguration
 
         void ConfigureExporter(OtlpExporterOptions exporterOptions)
         {
-            exporterOptions.Endpoint = new Uri(options.Endpoint);
+            exporterOptions.Endpoint = new Uri(endpoint);
             exporterOptions.Protocol = OtlpExportProtocol.Grpc;
         }
     }

@@ -112,6 +112,14 @@
           "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
         }
       },
+      "AWSSDK.SecretsManager": {
+        "type": "Transitive",
+        "resolved": "4.1.0",
+        "contentHash": "dJ7RM3toLfp7iEITXhZUrgeombOPgLKxZfjTu3+Ic3o3Fl74iDNNkfW1erWoqyyyC/OvzY7yYNdwv01IOdH4HQ==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.0, 5.0.0)"
+        }
+      },
       "BouncyCastle.Cryptography": {
         "type": "Transitive",
         "resolved": "2.6.2",
@@ -1192,6 +1200,7 @@
       "users.api": {
         "type": "Project",
         "dependencies": {
+          "AWSSDK.SecretsManager": "[4.1.0, 4.1.0]",
           "Duende.AccessTokenManagement": "[4.0.1, 4.0.1]",
           "Keycloak.AuthServices.Authentication": "[2.7.0, 2.7.0]",
           "Keycloak.AuthServices.Authorization": "[2.7.0, 2.7.0]",

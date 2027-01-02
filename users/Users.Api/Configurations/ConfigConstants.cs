@@ -4,7 +4,7 @@ public static class ConfigConstants
 {
     public const string RabbitMq = "RabbitMq";
 
-    public const string Database = "Database";
+    public const string Database = "DbConnectionString";
 
     public const string Keycloak = "Keycloak";
 
@@ -12,5 +12,5 @@ public static class ConfigConstants
 
     public const string Storage = "Storage";
 
-    public const string OpenTelemetry = "OpenTelemetry";
+    public const string OpenTelemetry = "OpenTelemetryUrl";
 }

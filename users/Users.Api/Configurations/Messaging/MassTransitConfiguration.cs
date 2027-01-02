@@ -1,20 +1,23 @@
 using MassTransit;
 using RabbitMQ.Client;
+using Users.Api.Services;
 using Users.Domain.Events;
 
 namespace Users.Api.Configurations.Messaging;
 
 public static class MassTransitConfiguration
 {
-    public static void ConfigureMassTransit(this IServiceCollection services, IConfiguration configuration)
+    public static async Task ConfigureMassTransitAsync(
+        this IServiceCollection services,
+        SecretsManagerService secretsManager)
     {
         services.AddMassTransit(config =>
         {
             config.SetKebabCaseEndpointNameFormatter();
 
-            config.UsingRabbitMq((context, cfg) =>
+            config.UsingRabbitMq(async (context, cfg) =>
             {
-                var options = configuration.GetSection(ConfigConstants.RabbitMq).Get<RabbitMqOptions>()!;
+                var options = await secretsManager.GetConfigAsync<RabbitMqOptions>(ConfigConstants.RabbitMq);
 
                 cfg.Host(options.Host, options.Port, "/", c =>
                 {

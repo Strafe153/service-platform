@@ -14,17 +14,17 @@ public sealed class StorageClient : IStorageClient
     private const string RequestVersion = "2.0";
 
     private readonly IAmazonLambda _lambda;
-    private readonly StorageConfiguration _configuration;
+    private readonly StorageOptions _options;
 
-    public StorageClient(IAmazonLambda lambda, IOptions<StorageConfiguration> configuration)
+    public StorageClient(IAmazonLambda lambda, IOptions<StorageOptions> options)
     {
         _lambda = lambda;
-        _configuration = configuration.Value;
+        _options = options.Value;
     }
 
     public async Task<FetchStorageUrlResponse> GetPresignedUrl(string key, CancellationToken cancellationToken)
     {
-        var bucket = _configuration.Bucket;
+        var bucket = _options.Bucket;
         var path = $"/{bucket}/{key}";
 
         APIGatewayHttpApiV2ProxyRequest proxyRequest = new()
@@ -55,7 +55,7 @@ public sealed class StorageClient : IStorageClient
 
     public async Task<UploadStorageUrlResponse> UploadAsync(string type, CancellationToken cancellationToken)
     {
-        var bucket = _configuration.Bucket;
+        var bucket = _options.Bucket;
         var path = $"/upoad/{bucket}";
         
         APIGatewayHttpApiV2ProxyRequest proxyRequest = new()
@@ -93,7 +93,7 @@ public sealed class StorageClient : IStorageClient
 
     public async Task<DeleteObjectsResponse> DeleteAsync(List<string> keys, CancellationToken cancellationToken)
     {
-        var bucket = _configuration.Bucket;
+        var bucket = _options.Bucket;
         var path = $"/{bucket}/delete";
 
         var body = JsonSerializer.Serialize(new { Keys = keys });
