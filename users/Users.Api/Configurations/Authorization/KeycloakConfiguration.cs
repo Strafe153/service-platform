@@ -59,15 +59,7 @@ public static class KeycloakConfigurations
             });
 
         services
-            .AddKeycloakAdminHttpClient(options =>
-            {
-                options.Realm = keycloakOptions.Realm;
-                options.AuthServerUrl = keycloakOptions.AuthServerUrl;
-                options.SslRequired = keycloakOptions.SslRequired;
-                options.Resource = keycloakOptions.Resource;
-                options.VerifyTokenAudience = keycloakOptions.VerifyTokenAudience;
-                options.Credentials.Secret = keycloakOptions.Credentials.Secret;
-            })
+            .AddKeycloakAdminHttpClient(o => o.Update(keycloakOptions))
             .AddClientCredentialsTokenHandler(ClientCredentialsClientName.Parse(ConfigConstants.Keycloak));
     }
 }
